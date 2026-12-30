@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Claude Deck</title>
+<link rel="stylesheet" href="style.css">
+
+<svg hidden>
+  <symbol id="i-waiting" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="currentColor" stroke="none"/><path d="M8 4.4v4.2M8 11.3v.1" stroke="var(--sign, #fff)" stroke-width="2"/></symbol>
+  <symbol id="i-busy" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" opacity=".3" stroke-width="2"/><path d="M8 2a6 6 0 0 1 6 6" stroke-width="2"/></symbol>
+  <symbol id="i-idle" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M5.4 8.2l1.8 1.8 3.4-3.8"/></symbol>
+  <symbol id="i-closed" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" stroke-dasharray="2 2.7"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4L14 14"/></symbol>
+  <symbol id="i-projects" viewBox="0 0 16 16"><path d="M2 4.6c0-.7.5-1.2 1.2-1.2h2.9l1.5 1.7h5.2c.7 0 1.2.5 1.2 1.2v5.1c0 .7-.5 1.2-1.2 1.2H3.2c-.7 0-1.2-.5-1.2-1.2z"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 16 16"><path d="M2 4h12M4.5 8h7M6.5 12h3"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 16 16"><path d="M5 3v10M2.5 10.5L5 13l2.5-2.5M11 13V3M8.5 5.5L11 3l2.5 2.5"/></symbol>
+  <symbol id="i-more" viewBox="0 0 16 16"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2.6"/></symbol>
+  <symbol id="i-open" viewBox="0 0 16 16"><path d="M6.5 3.5h-3v9h9v-3M9.5 2.5h4v4M13.3 2.7L7.5 8.5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-branch" viewBox="0 0 16 16"><circle cx="4.5" cy="3.6" r="1.6"/><circle cx="4.5" cy="12.4" r="1.6"/><circle cx="11.5" cy="5" r="1.6"/><path d="M4.5 5.2v5.6M11.5 6.6c0 2.4-2.6 2.3-4.6 2.6-1.5.2-2.4.7-2.4 1.6"/></symbol>
+  <symbol id="i-pull" viewBox="0 0 16 16"><circle cx="4" cy="3.6" r="1.6"/><circle cx="4" cy="12.4" r="1.6"/><circle cx="12" cy="12.4" r="1.6"/><path d="M4 5.2v5.6M12 10.8V6c0-1.2-.8-2-2-2H7.5M9.3 2.2L7.5 4l1.8 1.8"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 3.5c0-.6-.4-1-1-1h-6c-.6 0-1 .4-1 1v6c0 .6.4 1 1 1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5"/></symbol>
+  <symbol id="i-again" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6L13 6M13 3v3h-3"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 16 16"><path d="M2.5 6.2v3.6h2.3L8.2 13V3L4.8 6.2z"/><path d="M10.7 6a2.8 2.8 0 0 1 0 4M12.6 4a5.6 5.6 0 0 1 0 8"/></symbol>
+</svg>
+
+<header>
+  <label class="search">
+    <svg><use href="#i-search"/></svg>
+    <input id="search" type="search" placeholder="Search chats…" aria-label="Search chats" autocomplete="off" spellcheck="false">
+    <kbd>⌘F</kbd>
+  </label>
+  <button class="tool" id="projects-button" data-action="projects" title="Projects (P)"><svg><use href="#i-projects"/></svg><span>Projects</span></button>
+  <button class="tool" id="filter-button" popovertarget="filter-menu" title="Filter (F)"><svg><use href="#i-filter"/></svg><span>Filter</span><b id="filter-count" hidden></b></button>
+  <button class="tool" id="sort-button" popovertarget="sort-menu" title="Sort (S)"><svg><use href="#i-sort"/></svg><span>Sort</span></button>
+  <button class="tool" id="more-button" popovertarget="more-menu" title="Menu" aria-label="Menu"><svg><use href="#i-more"/></svg></button>
+</header>
+
+<div class="menu" id="filter-menu" popover aria-label="Filter"></div>
+<div class="menu" id="sort-menu" popover aria-label="Sort"></div>
+<div class="menu" id="more-menu" popover aria-label="Menu">
+  <fieldset class="segments" id="theme">
+    <legend>Theme</legend>
+    <label><input type="radio" name="theme" value="system">System</label>
+    <label><input type="radio" name="theme" value="light">Light</label>
+    <label><input type="radio" name="theme" value="dark">Dark</label>
+  </fieldset>
+  <hr>
+  <button data-action="settings">Settings… <kbd>⌘,</kbd></button>
+  <button data-action="shortcuts">Keyboard shortcuts <kbd>?</kbd></button>
+</div>
+
+<p id="message" role="alert" hidden></p>
+<main id="board"></main>
+
+<dialog id="details" aria-labelledby="details-title"></dialog>
+
+<dialog id="settings" class="narrow" aria-labelledby="settings-title">
+  <div class="top"><h1 id="settings-title">Settings</h1><button class="icon" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+  <form class="scroll" id="settings-form" tabindex="-1" autofocus>
+    <section>
+      <h2>Cards</h2>
+      <fieldset class="segments wide" id="card-style">
+        <legend>Background</legend>
+        <label><input type="radio" name="cardStyle" value="plain">Plain</label>
+        <label><input type="radio" name="cardStyle" value="color">Color</label>
+        <label><input type="radio" name="cardStyle" value="image">Image</label>
+      </fieldset>
+      <p class="hint">All cards of a project have the same color or image. You can change it in Projects. Cards that need you stay yellow.</p>
+    </section>
+    <section>
+      <h2>When a chat is done</h2>
+      <label class="line"><span>Play a sound</span><input type="checkbox" role="switch" name="soundDone"></label>
+      <label class="line"><span>Show a macOS notification</span><input type="checkbox" role="switch" name="notifyDone"></label>
+      <div class="line"><label for="mute-time">Mute work shorter than</label><span class="group"><input id="mute-time" type="number" min="0" max="9999" step="any" required><select id="mute-unit" aria-label="Unit of time"><option value="1">seconds</option><option value="60" selected>minutes</option></select></span></div>
+      <p class="hint">No sound, no notification. Type 0 to turn this off.</p>
+    </section>
+    <section>
+      <h2>When a chat needs you</h2>
+      <label class="line"><span>Play a sound</span><input type="checkbox" role="switch" name="soundWaiting"></label>
+      <label class="line"><span>Show a macOS notification</span><input type="checkbox" role="switch" name="notifyWaiting"></label>
+      <button type="button" class="link" data-action="test-notification">Send a test notification</button>
+    </section>
+    <section>
+      <h2>Sound</h2>
+      <label class="line"><span>Volume</span><input type="range" name="soundVolume" min="10" max="100" step="10" data-number></label>
+      <p class="hint">Each project can have its own sound, or all have the same. <button type="button" class="link" data-action="projects">Choose the sounds in Projects</button></p>
+    </section>
+    <section>
+      <h2>Mac</h2>
+      <label class="line"><span>Show the menu bar icon</span><input type="checkbox" role="switch" name="menuBar"></label>
+      <label class="line"><span>Open at login, without the window</span><input type="checkbox" role="switch" name="openAtLogin"></label>
+    </section>
+    <section>
+      <h2>Telegram</h2>
+      <label class="line"><span>Send messages to Telegram</span><input type="checkbox" role="switch" name="telegram.enabled"></label>
+      <div id="telegram-fields">
+        <div class="line"><label for="token">Bot token</label><span class="group"><input id="token" type="password" autocomplete="off" placeholder="123456:ABC…"><button type="button" class="small" data-action="save-token">Save</button></span></div>
+        <div class="line"><label for="chat-id">Your chat ID</label><span class="group"><input id="chat-id" name="telegram.chatId" inputmode="numeric" autocomplete="off" placeholder="123456789"><button type="button" class="small" data-action="find-chat">Find my ID</button></span></div>
+        <p class="hint">Make a new bot with @BotFather and save the token. Then click “Find my ID” and send “hello” to the bot. Do not use a bot that another tool reads: they take each other’s taps.</p>
+        <label class="line"><span>When a chat is done</span><input type="checkbox" role="switch" name="telegram.done"></label>
+        <label class="line"><span>When a chat needs you</span><input type="checkbox" role="switch" name="telegram.waiting"></label>
+        <label class="line"><span>Answer Claude with buttons</span><input type="checkbox" role="switch" name="telegram.answer"></label>
+        <p class="hint">This adds one hook to ~/.claude/settings.json. The dialog on your Mac still works; the first answer counts. The commands and questions of your chats go to Telegram.</p>
+        <label class="line"><span>First wait for my answer on the Mac</span>
+          <select name="telegram.delaySecs" data-number><option value="0">do not wait</option><option value="15">15 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select></label>
+        <button type="button" class="link" data-action="test-telegram">Send a test message</button>
+      </div>
+      <p id="telegram-state" class="state" role="status"></p>
+    </section>
+  </form>
+</dialog>
+
+<dialog id="projects" class="medium" aria-labelledby="projects-title">
+  <div class="top"><h1 id="projects-title">Projects</h1><button class="small" id="all-sound" popovertarget="sound-menu"></button><button class="icon" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+  <ul class="scroll" id="project-list" tabindex="-1" autofocus></ul>
+  <div class="menu" id="sound-menu" popover aria-label="Sound"></div>
+</dialog>
+
+<dialog id="shortcuts" class="narrow" aria-labelledby="shortcuts-title">
+  <div class="top"><h1 id="shortcuts-title">Keyboard shortcuts</h1><button class="icon" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+  <dl class="scroll keys" tabindex="-1" autofocus>
+    <dt>Move between cards</dt><dd><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></dd>
+    <dt>Show details</dt><dd><kbd>↵</kbd></dd>
+    <dt>Open the chat in its app</dt><dd><kbd>Space</kbd><kbd>O</kbd></dd>
+    <dt>Next or previous chat, in details</dt><dd><kbd>←</kbd><kbd>→</kbd></dd>
+    <dt>First chat that needs you</dt><dd><kbd>N</kbd></dd>
+    <dt>Projects: images and sounds</dt><dd><kbd>P</kbd></dd>
+    <dt>Search</dt><dd><kbd>⌘F</kbd><kbd>/</kbd></dd>
+    <dt>Filter</dt><dd><kbd>F</kbd></dd>
+    <dt>Sort</dt><dd><kbd>S</kbd></dd>
+    <dt>Light or dark</dt><dd><kbd>T</kbd></dd>
+    <dt>Settings</dt><dd><kbd>⌘,</kbd></dd>
+    <dt>Close the window, keep the menu bar icon</dt><dd><kbd>⌘W</kbd></dd>
+    <dt>Close a menu or panel</dt><dd><kbd>Esc</kbd></dd>
+  </dl>
+</dialog>
+<script type="module" src="app.js"></script>
+</html>
