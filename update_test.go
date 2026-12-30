@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"golang.org/x/sys/unix"
 )
 
 func TestIsNewer(t *testing.T) {
@@ -86,12 +88,25 @@ func TestUpdate(t *testing.T) {
 			place := t.TempDir()
 			bundle := filepath.Join(place, "My Sarban.app")
 			fakeApp(t, bundle, "old")
+			if err := unix.Setxattr(bundle, "com.apple.quarantine", []byte("0081;0;Browser;"), 0); err != nil {
+				t.Fatal(err)
+			}
+			before, _ := os.Stat(bundle)
 			if err := r.install(context.Background(), bundle); (err == nil) != (c.want == "new") {
 				t.Error(err)
 			}
 			got, err := os.ReadFile(filepath.Join(bundle, "Contents", "MacOS", "sarban"))
 			if err != nil || !strings.HasSuffix(string(got), c.want) {
 				t.Errorf("the app is %q, %v; want %s", got, err, c.want)
+			}
+			if after, _ := os.Stat(bundle); !os.SameFile(before, after) {
+				t.Error("the app has a new folder, so the Dock shows a second icon")
+			}
+			if err := run("codesign", "--verify", "--deep", "--strict", bundle); err != nil {
+				t.Error(err)
+			}
+			if _, err := unix.Getxattr(bundle, "com.apple.quarantine", nil); (err != nil) != (c.want == "new") {
+				t.Errorf("quarantine: %v", err)
 			}
 			if rest, _ := os.ReadDir(place); len(rest) != 1 {
 				t.Errorf("the update left files: %v", rest)

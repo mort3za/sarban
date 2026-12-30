@@ -131,9 +131,15 @@ func (r release) install(ctx context.Context, bundle string) error {
 	if err := run("codesign", "--verify", "--deep", "--strict", next); err != nil {
 		return err
 	}
+	// Only the content: with a new folder, the Dock shows a second icon for the app.
 	// One step, so there is always a complete app.
-	if err := unix.RenamexNp(next, bundle, unix.RENAME_SWAP); err != nil {
+	if err := unix.RenamexNp(filepath.Join(next, "Contents"), filepath.Join(bundle, "Contents"), unix.RENAME_SWAP); err != nil {
 		return fmt.Errorf("could not replace the app: %w", err)
+	}
+	// The folder can have the mark of the first download, and macOS would then check the
+	// new content as a new app. The user already allowed Sarban, and the sum is correct.
+	if err := unix.Removexattr(bundle, "com.apple.quarantine"); err != nil && !errors.Is(err, unix.ENOATTR) {
+		log.Print("update: ", err)
 	}
 	return nil
 }
