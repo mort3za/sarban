@@ -96,12 +96,12 @@ async function save() {
 
 // Board
 
+const inFilter = (s) => settings.columns.includes(s.status) && settings.sources.includes(s.source) && (!settings.projects.length || settings.projects.includes(s.projectDir));
+
 function visibleSessions() {
   const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
   return sessions
-    .filter((s) => settings.columns.includes(s.status))
-    .filter((s) => settings.sources.includes(s.source))
-    .filter((s) => !settings.projects.length || settings.projects.includes(s.projectDir))
+    .filter(inFilter)
     .filter((s) => words.every((w) => `${s.title} ${s.project} ${APPS[s.source]} ${s.id}`.toLowerCase().includes(w)))
     .sort(SORTS[settings.sort][1]);
 }
@@ -131,6 +131,7 @@ function render() {
   for (const id of cards.keys()) if (!ids.has(id)) cards.delete(id);
   if (focused && !document.activeElement.closest?.('.card')) focusCard(cards.get(focused));
   renderFilterCount();
+  renderHiddenWaiting();
 }
 
 const emptyNodes = {};
@@ -339,34 +340,37 @@ function check(type, name, label, checked, count, onchange) {
   return el('label', {}, el('input', { type, name, checked, onchange }), el('span', { textContent: label }), count === null ? null : el('span', { className: 'count', textContent: count }));
 }
 
+function applyFilter(change) {
+  Object.assign(settings, change);
+  render();
+  save();
+}
+
+const clearFilters = () => applyFilter({ columns: ['waiting', 'busy', 'idle'], projects: [], sources: Object.keys(APPS) });
+
 function renderFilterMenu() {
   const toggle = (list, value) => (list.includes(value) ? list.filter((x) => x !== value) : [...list, value]);
-  const apply = (change) => {
-    Object.assign(settings, change);
-    render();
-    save();
-  };
   $('filter-menu').replaceChildren(
     el('h2', { textContent: 'Status' }),
     ...Object.entries(STATUS).map(([status, label]) => check('checkbox', '', label, settings.columns.includes(status), sessions.filter((s) => s.status === status).length, (e) => {
       const columns = toggle(settings.columns, status);
-      if (columns.length) apply({ columns });
+      if (columns.length) applyFilter({ columns });
       else e.target.checked = true; // one column must stay
     })),
     el('h2', { textContent: 'App' }),
     ...Object.entries(APPS).map(([source, label]) => check('checkbox', '', label, settings.sources.includes(source), sessions.filter((s) => s.source === source).length, (e) => {
       const sources = toggle(settings.sources, source);
-      if (sources.length) apply({ sources });
+      if (sources.length) applyFilter({ sources });
       else e.target.checked = true; // one app must stay
     })),
     el('h2', { textContent: 'Project' }),
     ...[...projects.values()].map(({ dir, name }) => {
-      const node = check('checkbox', '', name, settings.projects.includes(dir), sessions.filter((s) => s.projectDir === dir).length, () => apply({ projects: toggle(settings.projects, dir) }));
+      const node = check('checkbox', '', name, settings.projects.includes(dir), sessions.filter((s) => s.projectDir === dir).length, () => applyFilter({ projects: toggle(settings.projects, dir) }));
       node.title = dir;
       return node;
     }),
     el('hr'),
-    el('button', { textContent: 'Clear filters', onclick: () => { apply({ columns: ['waiting', 'busy', 'idle'], projects: [], sources: Object.keys(APPS) }); renderFilterMenu(); } }),
+    el('button', { textContent: 'Clear filters', onclick: () => { clearFilters(); renderFilterMenu(); } }),
   );
 }
 
@@ -374,6 +378,16 @@ function renderFilterCount() {
   const n = settings.projects.length + (settings.sources.length < 2 ? 1 : 0) + (['waiting', 'busy', 'idle'].every((c) => settings.columns.includes(c)) ? 0 : 1);
   $('filter-count').hidden = !n;
   $('filter-count').textContent = n;
+}
+
+/** A chat that needs the user must not stay unseen because of a filter. */
+function renderHiddenWaiting() {
+  const n = sessions.filter((s) => s.status === 'waiting' && !inFilter(s)).length;
+  const text = n === 1 ? '1 chat that needs you is hidden by the filter.' : `${n} chats that need you are hidden by the filter.`;
+  const note = $('hidden-waiting');
+  const label = note.querySelector('span');
+  if (label.textContent !== text) label.textContent = text;
+  note.hidden = !n;
 }
 
 function renderSortMenu() {
@@ -639,6 +653,7 @@ const ACTIONS = {
   projects: showProjects,
   shortcuts: () => $('shortcuts').showModal(),
   about: showAbout,
+  'clear-filters': clearFilters,
   github: () => window.runtime.BrowserOpenURL('https://github.com/mort3za/sarban'),
   'test-notification': () => api.TestNotification(),
   async 'save-token'() {
