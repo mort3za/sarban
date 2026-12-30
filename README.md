@@ -8,6 +8,8 @@
 
 See who needs you, who is working, and who is done.
 
+[**Download for Mac**](https://github.com/mort3za/sarban/releases/latest/download/Sarban-macos.zip) · [All versions](https://github.com/mort3za/sarban/releases)
+
 <br>
 
 <picture>
@@ -37,7 +39,7 @@ Sarban is a small Mac app that watches them for you. It shows your chats from **
 
 ## Install
 
-You need a Mac with macOS 14 or newer, and Claude Code in VS Code or Paseo.
+You need a Mac with macOS 14 or newer (Apple silicon or Intel), and Claude Code in VS Code or Paseo.
 
 **1.** Download [Sarban-macos.zip](https://github.com/mort3za/sarban/releases/latest/download/Sarban-macos.zip) and open it.
 
@@ -81,6 +83,12 @@ Sarban reads your chats on your Mac and sends them nowhere. It has no account an
 Telegram is the one exception, and it is off until you turn it on. Then the titles of your chats and Claude's questions and commands go through Telegram to your private chat. Claude's full reply goes there only when you tap **Show full message**. Your bot token stays in the macOS keychain. For the answer buttons, Sarban adds one small entry to the settings of Claude Code, and removes it when you turn them off.
 
 ## Questions
+
+**Is there a version for Windows or Linux?**
+No, only for the Mac. The menu bar icon, the notifications and the sounds use parts of macOS.
+
+**Which version do I have?**
+Open the **⋯** menu and click *About Sarban*. To look for a new version now, use *Check for updates* in *Settings*.
 
 **I don't see one of my chats.**
 Sarban shows chats from VS Code and Paseo, but not chats that run in a terminal. Closed chats from the last 7 days are hidden at first: turn on *Closed* in *Filter*.
