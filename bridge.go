@@ -122,7 +122,7 @@ func (b *Bridge) handle(conn net.Conn) {
 		cancel()
 	}()
 	go func() {
-		b.untilAnswered(ctx, req.SessionID)
+		b.untilAnswered(ctx, req)
 		cancel()
 	}()
 
@@ -161,23 +161,32 @@ func (b *Bridge) handle(conn net.Conn) {
 	}
 }
 
-// untilAnswered returns when the chat waited for the user and then does not wait any more.
-func (b *Bridge) untilAnswered(ctx context.Context, id string) {
+// checksToWait is how often we look for the start of the wait. After that, the user
+// already answered. The status can change a moment after the request.
+const checksToWait = 3
+
+// untilAnswered returns when the chat does not wait for the user any more.
+func (b *Bridge) untilAnswered(ctx context.Context, req hookRequest) {
 	waited := false
-	for {
+	for checks := 0; ; {
 		select {
 		case <-ctx.Done():
 			return
 		case <-time.After(b.checkEvery):
 		}
-		s, ok := b.session(id)
+		s, ok := b.session(req.SessionID)
 		if !ok {
 			continue // the status file can be missing for a moment
 		}
-		if waited && s.Status != "waiting" {
+		if s.Status == "waiting" {
+			waited = true
+			continue
+		}
+		checks++
+		// For a request of an agent, we do not know if the chat gets the status "waiting".
+		if waited || (checks >= checksToWait && req.AgentType == "") {
 			return
 		}
-		waited = s.Status == "waiting"
 	}
 }
 

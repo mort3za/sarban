@@ -65,6 +65,15 @@ func (f *fakeTelegram) message(t *testing.T) (text string, buttons map[string]st
 	}
 }
 
+func (f *fakeTelegram) silent(t *testing.T, wait time.Duration) {
+	t.Helper()
+	select {
+	case p := <-f.calls:
+		t.Fatalf("the request is still open, but got %v", p)
+	case <-time.After(wait):
+	}
+}
+
 func (f *fakeTelegram) tap(chat int, data string) {
 	f.next++
 	f.updates <- fmt.Sprintf(`{"update_id":%d,"callback_query":{"id":"c","data":%q,"message":{"message_id":5,"chat":{"id":%d}}}}`, f.next, data, chat)
@@ -76,7 +85,7 @@ func (f *fakeTelegram) reply(text string) {
 }
 
 func startBridge(t *testing.T) (*fakeTelegram, string) {
-	return startBridgeWithStatus(t, func() string { return "" })
+	return startBridgeWithStatus(t, func() string { return "waiting" })
 }
 
 func startBridgeWithStatus(t *testing.T, status func() string) (*fakeTelegram, string) {
@@ -86,7 +95,7 @@ func startBridgeWithStatus(t *testing.T, status func() string) (*fakeTelegram, s
 		func(id string) (Session, bool) {
 			return Session{ID: id, Title: "Fix <it>", Status: status()}, id == "s"
 		})
-	b.checkEvery = 10 * time.Millisecond
+	b.checkEvery = 50 * time.Millisecond
 	dir, err := os.MkdirTemp("/tmp", "deck") // socket paths must be short
 	if err != nil {
 		t.Fatal(err)
@@ -192,14 +201,8 @@ func TestAnsweredInPaseo(t *testing.T) {
 	f, socket := startBridgeWithStatus(t, func() string { return status.Load().(string) })
 	_, output := ask(t, socket, permission)
 	f.message(t)
-	for _, s := range []string{"busy", "waiting"} {
-		status.Store(s)
-		select {
-		case p := <-f.calls:
-			t.Fatalf("%s: the request is still open, but got %v", s, p)
-		case <-time.After(100 * time.Millisecond):
-		}
-	}
+	status.Store("waiting")
+	f.silent(t, 300*time.Millisecond)
 	status.Store("busy")
 	if text, buttons := f.message(t); !strings.Contains(text, "Answered on your Mac") || len(buttons) != 0 {
 		t.Errorf("%s %v", text, buttons)
@@ -207,6 +210,26 @@ func TestAnsweredInPaseo(t *testing.T) {
 	if got := output(); got != "" {
 		t.Errorf("the hook must give no decision, got %s", got)
 	}
+}
+
+// The user can answer before the app sees that the chat waits.
+func TestAnsweredAtOnce(t *testing.T) {
+	busy := func() string { return "busy" }
+	f, socket := startBridgeWithStatus(t, busy)
+	_, output := ask(t, socket, permission)
+	f.message(t)
+	if text, buttons := f.message(t); !strings.Contains(text, "Answered on your Mac") || len(buttons) != 0 {
+		t.Errorf("%s %v", text, buttons)
+	}
+	if got := output(); got != "" {
+		t.Errorf("the hook must give no decision, got %s", got)
+	}
+
+	// We do not know if the chat waits when one of its agents asks.
+	f, socket = startBridgeWithStatus(t, busy)
+	ask(t, socket, strings.Replace(permission, `{`, `{"agent_type":"Explore",`, 1))
+	f.message(t)
+	f.silent(t, 500*time.Millisecond)
 }
 
 func TestFullReply(t *testing.T) {
