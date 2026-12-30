@@ -1,15 +1,15 @@
-# A tag like v1.2.0 makes a release with the Mac app. The app finds its updates there.
+# Makes a release with the Mac app from a tag like v1.2.0. The app finds its updates there.
+# Start it by hand: gh workflow run release.yml --ref v1.2.0
 name: Release
 
-on:
-  push:
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+on: workflow_dispatch
 
 permissions:
   contents: write
 
 jobs:
   macos:
+    if: github.ref_type == 'tag'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7

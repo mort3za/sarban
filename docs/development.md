@@ -14,14 +14,24 @@ It needs [Go](https://go.dev/dl/) and the Xcode command line tools (`xcode-selec
 
 ## Release
 
-Push a tag with the new version:
+Commit everything first. Then test and build on your Mac, push a tag with the new version, and make the release:
 
 ```bash
-git tag -m "1.2.0" v1.2.0
-git push origin v1.2.0
+go test ./... &&
+VERSION=1.2.0 ARCHS="arm64 amd64" ./build.sh &&
+ditto -c -k --keepParent build/Sarban.app build/Sarban-macos.zip &&
+git tag -m "1.2.0" v1.2.0 &&
+git push origin main v1.2.0 &&
+gh release create v1.2.0 build/Sarban-macos.zip --verify-tag --generate-notes
 ```
 
-GitHub then runs the tests, builds the app for Apple silicon and Intel, and makes a release with `Sarban-macos.zip`. The app looks for this file name, so do not change it. The app checks the SHA-256 sum that GitHub gives, and then replaces itself.
+GitHub can also do the build and the release. It does not start by itself, because the wait for a Mac there can be long. Push the tag, and then start it in place of the steps on your Mac:
+
+```bash
+gh workflow run release.yml --ref v1.2.0
+```
+
+The app looks for the file name `Sarban-macos.zip`, so do not change it. The app checks the SHA-256 sum that GitHub gives, and then replaces itself.
 
 ## Telegram
 
