@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -162,14 +163,18 @@ func setOpenAtLogin(home string, on bool) error {
 		return err
 	}
 	exe = strings.NewReplacer("&", "&amp;", "<", "&lt;").Replace(exe)
-	return writeFile(path, []byte(`<?xml version="1.0" encoding="UTF-8"?>
+	plist := []byte(`<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
   <key>Label</key><string>com.mort3za.sarban</string>
-  <key>ProgramArguments</key><array><string>`+exe+`</string><string>--background</string></array>
+  <key>ProgramArguments</key><array><string>` + exe + `</string><string>--background</string></array>
   <key>RunAtLoad</key><true/>
 </dict>
 </plist>
-`), 0o644)
+`)
+	if old, err := os.ReadFile(path); err == nil && bytes.Equal(old, plist) {
+		return nil // macOS can show a message when this file changes
+	}
+	return writeFile(path, plist, 0o644)
 }

@@ -76,8 +76,15 @@ func (a *App) startup(ctx context.Context) {
 		log.Print(err)
 	}
 	// The app can have a new place on disk since the last start.
-	if s := a.settings.Get(); wantsHook(s) {
+	s := a.settings.Get()
+	if wantsHook(s) {
 		if err := a.setHook(true); err != nil {
+			log.Print(err)
+		}
+	}
+	// A "dev" build must not replace the installed app at login.
+	if _, err := appBundle(); err == nil && s.OpenAtLogin && version != "dev" {
+		if err := setOpenAtLogin(a.home, true); err != nil {
 			log.Print(err)
 		}
 	}
