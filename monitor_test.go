@@ -11,7 +11,8 @@ func TestMonitor(t *testing.T) {
 		statuses string // one letter per list: w, b, i, c, or "x" for idle after the user stopped the work
 		want     string
 	}{
-		"no signal for old states":      {"wwii", "done"},
+		"question before the start":     {"wwii", "waiting done"},
+		"work before the start":         {"bbii", "done"},
 		"idle from the start":           {"iiii", ""},
 		"work ends":                     {"ibbiii", "done"},
 		"short pause between steps":     {"ibibii", "done"},

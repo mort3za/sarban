@@ -31,7 +31,9 @@ func (m *Monitor) Update(sessions []Session, now time.Time) []Event {
 		c := m.chats[s.ID]
 		if c == nil {
 			c = &chat{status: "idle"}
-			if first {
+			// A chat that waits at the start gets a signal: the app can restart
+			// before it told the user.
+			if first && s.Status != "waiting" {
 				c.status = s.Status
 			}
 		}
