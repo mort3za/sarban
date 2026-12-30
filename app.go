@@ -327,7 +327,7 @@ func (a *App) FindTelegramChat() (string, error) {
 
 func (a *App) TestTelegram() error {
 	bot, set := a.telegram()
-	_, err := bot.send(a.ctx, set.ChatID, "👋 Negah is connected.", nil)
+	_, err := bot.send(a.ctx, set.ChatID, "👋 Sarban is connected.", nil)
 	return err
 }
 
@@ -343,7 +343,7 @@ func (a *App) TestNotification() {
 	if a.settings.Get().SoundWaiting {
 		a.PlaySound(cmp.Or(a.settings.Get().Sound, defaultSound))
 	}
-	notifyMac("", "Negah", "Test", "Notifications work.")
+	notifyMac("", "Sarban", "Test", "Notifications work.")
 }
 
 func (a *App) ShowFolder(id string) error {

@@ -20,8 +20,8 @@ jobs:
       - name: Build for Apple silicon and Intel
         run: VERSION="${GITHUB_REF_NAME#v}" ARCHS="arm64 amd64" ./build.sh
       - name: Pack
-        run: ditto -c -k --keepParent build/Negah.app build/Negah-macos.zip
+        run: ditto -c -k --keepParent build/Sarban.app build/Sarban-macos.zip
       - name: Release
-        run: gh release create "$GITHUB_REF_NAME" build/Negah-macos.zip --verify-tag --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" build/Sarban-macos.zip --verify-tag --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

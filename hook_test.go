@@ -37,16 +37,16 @@ func TestSetHook(t *testing.T) {
 			return string(data)
 		}
 
-		set("/Old Place/negah", true)
-		on := set("/Apps/Negah.app/negah", true)
-		if strings.Count(on, "exec") != 1 || strings.Contains(on, "Old Place") || !strings.Contains(on, "/Apps/Negah.app/negah") {
+		set("/Old Place/sarban", true)
+		on := set("/Apps/Sarban.app/sarban", true)
+		if strings.Count(on, "exec") != 1 || strings.Contains(on, "Old Place") || !strings.Contains(on, "/Apps/Sarban.app/sarban") {
 			t.Errorf("%s: hook not updated in place:\n%s", name, on)
 		}
 		if name == "other hooks" && (!strings.Contains(on, `"command": "a && b <c>"`) || !strings.Contains(on, `"command": "other"`) || !strings.Contains(on, `[1,   2]`)) {
 			t.Errorf("other settings changed:\n%s", on)
 		}
 		off := set("", false)
-		if strings.Contains(off, "negah") {
+		if strings.Contains(off, "sarban") {
 			t.Errorf("%s: hook not removed:\n%s", name, off)
 		}
 		if strings.Join(strings.Fields(off), "") != strings.Join(strings.Fields(before), "") && name == "other hooks" {
@@ -59,7 +59,7 @@ func TestSetHook(t *testing.T) {
 
 	path := filepath.Join(t.TempDir(), "settings.json")
 	write(t, path, "{broken")
-	if err := setHook(path, t.TempDir(), "/x/negah", true); err == nil {
+	if err := setHook(path, t.TempDir(), "/x/sarban", true); err == nil {
 		t.Error("a broken settings file must not be changed")
 	}
 }

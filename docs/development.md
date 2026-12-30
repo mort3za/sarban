@@ -1,13 +1,13 @@
 # Development
 
-Notes for people who want to change Negah. The guide for users is in the [README](../README.md).
+Notes for people who want to change Sarban. The guide for users is in the [README](../README.md).
 
 ## Build
 
 ```bash
 go test ./...
 ./build.sh
-cp -R "build/Negah.app" /Applications/
+cp -R "build/Sarban.app" /Applications/
 ```
 
 It needs [Go](https://go.dev/dl/) and the Xcode command line tools (`xcode-select --install`). Your own build has the version "dev" and does not look for updates.
@@ -17,18 +17,18 @@ It needs [Go](https://go.dev/dl/) and the Xcode command line tools (`xcode-selec
 Push a tag with the new version:
 
 ```bash
-git tag v1.2.0
+git tag -m "1.2.0" v1.2.0
 git push origin v1.2.0
 ```
 
-GitHub then runs the tests, builds the app for Apple silicon and Intel, and makes a release with `Negah-macos.zip`. The app looks for this file name, so do not change it. The app checks the SHA-256 sum that GitHub gives, and then replaces itself.
+GitHub then runs the tests, builds the app for Apple silicon and Intel, and makes a release with `Sarban-macos.zip`. The app looks for this file name, so do not change it. The app checks the SHA-256 sum that GitHub gives, and then replaces itself.
 
 ## Telegram
 
 1. Make a new bot with @BotFather.
 2. In Settings, turn on Telegram, save the token, click "Find my ID" and send the bot a message.
 
-"Answer Claude with buttons" adds one `PermissionRequest` hook to `~/.claude/settings.json`. Claude Code then runs `negah hook`, which gives the question to the app. The dialog in VS Code or Paseo still works, and the first answer counts. When you turn this off, the app removes the hook. A copy of the first version of the file is in `~/Library/Application Support/negah`.
+"Answer Claude with buttons" adds one `PermissionRequest` hook to `~/.claude/settings.json`. Claude Code then runs `sarban hook`, which gives the question to the app. The dialog in VS Code or Paseo still works, and the first answer counts. When you turn this off, the app removes the hook. A copy of the first version of the file is in `~/Library/Application Support/sarban`.
 
 The token is in the macOS keychain. Only taps from your private chat count.
 

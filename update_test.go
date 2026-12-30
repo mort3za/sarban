@@ -37,8 +37,8 @@ func TestIsNewer(t *testing.T) {
 // fakeApp makes a signed app. The content tells the versions apart.
 func fakeApp(t *testing.T, path, content string) {
 	t.Helper()
-	exe := filepath.Join(path, "Contents", "MacOS", "negah")
-	plist := `<plist version="1.0"><dict><key>CFBundleExecutable</key><string>negah</string><key>CFBundleIdentifier</key><string>test.negah</string></dict></plist>`
+	exe := filepath.Join(path, "Contents", "MacOS", "sarban")
+	plist := `<plist version="1.0"><dict><key>CFBundleExecutable</key><string>sarban</string><key>CFBundleIdentifier</key><string>test.sarban</string></dict></plist>`
 	for file, text := range map[string]string{exe: "#!/bin/sh\n# " + content, filepath.Join(path, "Contents", "Info.plist"): plist} {
 		if err := writeFile(file, []byte(text), 0o755); err != nil {
 			t.Fatal(err)
@@ -51,9 +51,9 @@ func fakeApp(t *testing.T, path, content string) {
 
 func TestUpdate(t *testing.T) {
 	source := t.TempDir()
-	fakeApp(t, filepath.Join(source, "Negah.app"), "new")
+	fakeApp(t, filepath.Join(source, "Sarban.app"), "new")
 	archive := filepath.Join(source, releaseFile)
-	if err := run("ditto", "-c", "-k", "--keepParent", filepath.Join(source, "Negah.app"), archive); err != nil {
+	if err := run("ditto", "-c", "-k", "--keepParent", filepath.Join(source, "Sarban.app"), archive); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(archive)
@@ -84,12 +84,12 @@ func TestUpdate(t *testing.T) {
 			}
 
 			place := t.TempDir()
-			bundle := filepath.Join(place, "My Negah.app")
+			bundle := filepath.Join(place, "My Sarban.app")
 			fakeApp(t, bundle, "old")
 			if err := r.install(context.Background(), bundle); (err == nil) != (c.want == "new") {
 				t.Error(err)
 			}
-			got, err := os.ReadFile(filepath.Join(bundle, "Contents", "MacOS", "negah"))
+			got, err := os.ReadFile(filepath.Join(bundle, "Contents", "MacOS", "sarban"))
 			if err != nil || !strings.HasSuffix(string(got), c.want) {
 				t.Errorf("the app is %q, %v; want %s", got, err, c.want)
 			}

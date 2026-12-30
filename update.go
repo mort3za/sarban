@@ -28,10 +28,10 @@ import (
 // build.sh sets the version of a release. A "dev" build does not look for updates.
 var version = "dev"
 
-var releaseURL = "https://api.github.com/repos/mort3za/negah/releases/latest"
+var releaseURL = "https://api.github.com/repos/mort3za/sarban/releases/latest"
 
 const (
-	releaseFile      = "Negah-macos.zip"
+	releaseFile      = "Sarban-macos.zip"
 	checkUpdateEvery = 6 * time.Hour
 )
 
@@ -115,7 +115,7 @@ func versionParts(v string) ([]int, bool) {
 // install downloads the release, checks it and puts it in the place of the app.
 func (r release) install(ctx context.Context, bundle string) error {
 	// The folder is next to the app, because the swap works only on the same disk.
-	dir, err := os.MkdirTemp(filepath.Dir(bundle), ".negah-update-*")
+	dir, err := os.MkdirTemp(filepath.Dir(bundle), ".sarban-update-*")
 	if err != nil {
 		return fmt.Errorf("could not write to the folder of the app: %w", err)
 	}
@@ -127,7 +127,7 @@ func (r release) install(ctx context.Context, bundle string) error {
 	if err := run("ditto", "-x", "-k", archive, dir); err != nil {
 		return err
 	}
-	next := filepath.Join(dir, "Negah.app")
+	next := filepath.Join(dir, "Sarban.app")
 	if err := run("codesign", "--verify", "--deep", "--strict", next); err != nil {
 		return err
 	}
@@ -169,11 +169,11 @@ func appBundle() (string, error) {
 	}
 	bundle := filepath.Dir(filepath.Dir(filepath.Dir(exe)))
 	if filepath.Ext(bundle) != ".app" {
-		return "", errors.New("Negah does not run as an app")
+		return "", errors.New("Sarban does not run as an app")
 	}
 	// macOS runs a new download from a read-only copy until the user moves it.
 	if strings.Contains(bundle, "/AppTranslocation/") {
-		return "", errors.New("move Negah to the Applications folder and open it again; then it can update")
+		return "", errors.New("move Sarban to the Applications folder and open it again; then it can update")
 	}
 	return bundle, nil
 }
@@ -240,7 +240,7 @@ func (a *App) InstallUpdate() error {
 		return err
 	}
 	if err := openAfterExit(bundle); err != nil {
-		return fmt.Errorf("the update is installed; quit Negah and open it again: %w", err)
+		return fmt.Errorf("the update is installed; quit Sarban and open it again: %w", err)
 	}
 	runtime.Quit(a.ctx)
 	return nil

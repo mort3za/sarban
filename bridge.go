@@ -326,7 +326,7 @@ func (b *Bridge) update(bot Telegram, set TelegramSettings, u tgUpdate) {
 		switch {
 		case isDone:
 		case strings.HasPrefix(u.Callback.Data, "full"):
-			note["text"] = "Negah does not have this message now. Open the chat on your Mac."
+			note["text"] = "Sarban does not have this message now. Open the chat on your Mac."
 		case p == nil:
 			note["text"] = "This request is already closed."
 		}

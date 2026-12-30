@@ -592,7 +592,7 @@ function renderUpdate() {
   $('version').textContent = own ? 'Your own build, without updates' : `Version ${version}`;
   $('about-version').textContent = own ? 'Your own build' : `Version ${version}`;
   $('update-button').hidden = !update;
-  $('update-button').title = `Install version ${update} and restart Negah`;
+  $('update-button').title = `Install version ${update} and restart Sarban`;
   $('check-update').hidden = own;
   $('check-update').dataset.action = update ? 'install-update' : 'check-update';
   $('check-update').textContent = update ? `Update to ${update} and restart` : 'Check for updates';
@@ -639,7 +639,7 @@ const ACTIONS = {
   projects: showProjects,
   shortcuts: () => $('shortcuts').showModal(),
   about: showAbout,
-  github: () => window.runtime.BrowserOpenURL('https://github.com/mort3za/negah'),
+  github: () => window.runtime.BrowserOpenURL('https://github.com/mort3za/sarban'),
   'test-notification': () => api.TestNotification(),
   async 'save-token'() {
     telegramState('Checking the token…');
@@ -682,7 +682,7 @@ const ACTIONS = {
   async 'install-update'() {
     const buttons = [$('update-button'), $('check-update')];
     for (const b of buttons) b.disabled = true;
-    updateState('Downloading the update. Negah restarts when it is ready.');
+    updateState('Downloading the update. Sarban restarts when it is ready.');
     try {
       await api.InstallUpdate(); // then the app closes
     } catch (e) {

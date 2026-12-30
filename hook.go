@@ -16,14 +16,14 @@ import (
 	"github.com/tidwall/sjson"
 )
 
-// Claude Code runs "negah hook" when it asks the user for something. The
+// Claude Code runs "sarban hook" when it asks the user for something. The
 // hook gives the request to the app and waits. If the user answers in VS Code
 // first, Claude Code stops the hook. No output means "no decision".
 
 const (
 	hookEvent       = "PermissionRequest"
 	hookTimeoutSecs = 6 * 60 * 60
-	hookMarker      = "negah\" hook"
+	hookMarker      = "sarban\" hook"
 )
 
 func runHook(socket string) {
