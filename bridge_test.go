@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -75,10 +76,17 @@ func (f *fakeTelegram) reply(text string) {
 }
 
 func startBridge(t *testing.T) (*fakeTelegram, string) {
+	return startBridgeWithStatus(t, func() string { return "" })
+}
+
+func startBridgeWithStatus(t *testing.T, status func() string) (*fakeTelegram, string) {
 	f, url := startFakeTelegram(t)
 	set := TelegramSettings{Enabled: true, Waiting: true, Answer: true, ChatID: "42"}
 	b := NewBridge(func() (Telegram, TelegramSettings) { return Telegram{url, "1:x"}, set },
-		func(id string) (Session, bool) { return Session{ID: id, Title: "Fix <it>"}, id == "s" })
+		func(id string) (Session, bool) {
+			return Session{ID: id, Title: "Fix <it>", Status: status()}, id == "s"
+		})
+	b.checkEvery = 10 * time.Millisecond
 	dir, err := os.MkdirTemp("/tmp", "deck") // socket paths must be short
 	if err != nil {
 		t.Fatal(err)
@@ -174,6 +182,30 @@ func TestAnsweredInVSCode(t *testing.T) {
 	conn.Close()
 	if text, buttons := f.message(t); !strings.Contains(text, "Answered on your Mac") || len(buttons) != 0 {
 		t.Errorf("%s %v", text, buttons)
+	}
+}
+
+// In Paseo, the hook process continues to wait after the user answers there.
+func TestAnsweredInPaseo(t *testing.T) {
+	var status atomic.Value
+	status.Store("busy") // the hook can start before the status changes
+	f, socket := startBridgeWithStatus(t, func() string { return status.Load().(string) })
+	_, output := ask(t, socket, permission)
+	f.message(t)
+	for _, s := range []string{"busy", "waiting"} {
+		status.Store(s)
+		select {
+		case p := <-f.calls:
+			t.Fatalf("%s: the request is still open, but got %v", s, p)
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
+	status.Store("busy")
+	if text, buttons := f.message(t); !strings.Contains(text, "Answered on your Mac") || len(buttons) != 0 {
+		t.Errorf("%s %v", text, buttons)
+	}
+	if got := output(); got != "" {
+		t.Errorf("the hook must give no decision, got %s", got)
 	}
 }
 

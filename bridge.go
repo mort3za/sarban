@@ -23,6 +23,8 @@ type Bridge struct {
 	bot     func() (Telegram, TelegramSettings) // the current settings
 	session func(id string) (Session, bool)     // only chats on the board
 
+	checkEvery time.Duration // how often to look if the user answered on the Mac
+
 	mu       sync.Mutex
 	pending  map[string]*pendingRequest
 	replies  map[int]fullReply    // done message -> the reply behind its button
@@ -49,7 +51,7 @@ type fullReply struct {
 const keepReplies = 24 * time.Hour
 
 func NewBridge(bot func() (Telegram, TelegramSettings), session func(string) (Session, bool)) *Bridge {
-	return &Bridge{bot: bot, session: session, pending: map[string]*pendingRequest{}, replies: map[int]fullReply{}, seen: map[string]time.Time{}}
+	return &Bridge{bot: bot, session: session, checkEvery: refreshEvery, pending: map[string]*pendingRequest{}, replies: map[int]fullReply{}, seen: map[string]time.Time{}}
 }
 
 func (b *Bridge) Listen(socket string) error {
@@ -111,11 +113,16 @@ func (b *Bridge) handle(conn net.Conn) {
 	b.seen[req.SessionID] = time.Now()
 	b.mu.Unlock()
 
-	// The hook process ends when the user answers in VS Code or Paseo.
+	// The hook process ends when the user answers in VS Code. In Paseo it can continue,
+	// so we also look at the status of the chat.
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go func() {
 		_, _ = r.ReadByte()
+		cancel()
+	}()
+	go func() {
+		b.untilAnswered(ctx, req.SessionID)
 		cancel()
 	}()
 
@@ -151,6 +158,26 @@ func (b *Bridge) handle(conn net.Conn) {
 	text = p.talk.heading() + telegramHTML(result, 1000)
 	if err := bot.edit(context.Background(), set.ChatID, p.message, text, nil); err != nil {
 		log.Print(err)
+	}
+}
+
+// untilAnswered returns when the chat waited for the user and then does not wait any more.
+func (b *Bridge) untilAnswered(ctx context.Context, id string) {
+	waited := false
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(b.checkEvery):
+		}
+		s, ok := b.session(id)
+		if !ok {
+			continue // the status file can be missing for a moment
+		}
+		if waited && s.Status != "waiting" {
+			return
+		}
+		waited = s.Status == "waiting"
 	}
 }
 
