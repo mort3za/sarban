@@ -34,6 +34,9 @@ type App struct {
 	mu       sync.Mutex
 	sessions []Session // the last list
 	token    string
+	update   release // empty if there is none
+
+	updating sync.Mutex
 }
 
 // State is what the window needs to start.
@@ -44,6 +47,8 @@ type State struct {
 	TelegramError string    `json:"telegramError"`
 	Projects      []Project `json:"projects"`
 	Sounds        []string  `json:"sounds"`
+	Version       string    `json:"version"`
+	Update        string    `json:"update"` // version of the update, if there is one
 }
 
 func newApp(home, dataDir string) *App {
@@ -77,6 +82,7 @@ func (a *App) startup(ctx context.Context) {
 		}
 	}
 	go a.watch()
+	go a.watchUpdates()
 }
 
 func (a *App) menuAction(name string) {
@@ -86,8 +92,8 @@ func (a *App) menuAction(name string) {
 	}
 	runtime.WindowShow(a.ctx)
 	runtime.WindowUnminimise(a.ctx)
-	if name == "settings" {
-		runtime.EventsEmit(a.ctx, "show-settings")
+	if name == "settings" || name == "about" {
+		runtime.EventsEmit(a.ctx, "show-"+name)
 	}
 }
 
@@ -235,9 +241,9 @@ func (a *App) State() (State, error) {
 		return State{}, err
 	}
 	a.mu.Lock()
-	hasToken := a.token != ""
+	hasToken, update := a.token != "", a.update.Version
 	a.mu.Unlock()
-	return State{sessions, a.settings.Get(), hasToken, a.bridge.LastError(), a.projects.List(sessions), soundNames()}, nil
+	return State{sessions, a.settings.Get(), hasToken, a.bridge.LastError(), a.projects.List(sessions), soundNames(), version, update}, nil
 }
 
 func (a *App) Details(id string) (Details, error) { return a.store.Details(id) }
@@ -259,6 +265,9 @@ func (a *App) SaveSettings(s Settings) error {
 	}
 	if err := a.settings.Set(s); err != nil {
 		return err
+	}
+	if s.AutoUpdate && !old.AutoUpdate && version != "dev" {
+		go a.autoCheckUpdate()
 	}
 	if s.MenuBar != old.MenuBar {
 		a.mu.Lock()
@@ -318,7 +327,7 @@ func (a *App) FindTelegramChat() (string, error) {
 
 func (a *App) TestTelegram() error {
 	bot, set := a.telegram()
-	_, err := bot.send(a.ctx, set.ChatID, "👋 Claude Deck is connected.", nil)
+	_, err := bot.send(a.ctx, set.ChatID, "👋 Negah is connected.", nil)
 	return err
 }
 
@@ -334,7 +343,7 @@ func (a *App) TestNotification() {
 	if a.settings.Get().SoundWaiting {
 		a.PlaySound(cmp.Or(a.settings.Get().Sound, defaultSound))
 	}
-	notifyMac("", "Claude Deck", "Test", "Notifications work.")
+	notifyMac("", "Negah", "Test", "Notifications work.")
 }
 
 func (a *App) ShowFolder(id string) error {

@@ -1,0 +1,27 @@
+# A tag like v1.2.0 makes a release with the Mac app. The app finds its updates there.
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+      - name: Build for Apple silicon and Intel
+        run: VERSION="${GITHUB_REF_NAME#v}" ARCHS="arm64 amd64" ./build.sh
+      - name: Pack
+        run: ditto -c -k --keepParent build/Negah.app build/Negah-macos.zip
+      - name: Release
+        run: gh release create "$GITHUB_REF_NAME" build/Negah-macos.zip --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -32,6 +32,7 @@ type Settings struct {
 
 	MenuBar     bool `json:"menuBar"`
 	OpenAtLogin bool `json:"openAtLogin"`
+	AutoUpdate  bool `json:"autoUpdate"` // look for updates; the user installs them
 
 	Telegram TelegramSettings `json:"telegram"`
 }
@@ -51,7 +52,7 @@ func defaultSettings() Settings {
 		Columns: []string{"waiting", "busy", "idle"}, Projects: []string{}, Sources: []string{"vscode", "paseo"},
 		SoundDone: true, SoundVolume: 60,
 		NotifyDone: true, NotifyWaiting: true, MinWorkSecs: 60,
-		MenuBar:  true,
+		MenuBar: true, AutoUpdate: true,
 		Telegram: TelegramSettings{Done: true, Waiting: true, Answer: true, DelaySecs: 15},
 	}
 }
@@ -103,7 +104,7 @@ func writeFile(path string, data []byte, mode os.FileMode) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".claude-deck-*")
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".negah-*")
 	if err != nil {
 		return err
 	}
@@ -120,7 +121,7 @@ func writeFile(path string, data []byte, mode os.FileMode) error {
 var tokenPattern = regexp.MustCompile(`^\d+:[A-Za-z0-9_-]{20,}$`)
 
 func readToken() string {
-	out, err := exec.Command("security", "find-generic-password", "-s", "claude-deck", "-a", "telegram", "-w").Output()
+	out, err := exec.Command("security", "find-generic-password", "-s", "negah", "-a", "telegram", "-w").Output()
 	if err != nil {
 		return "" // not saved yet
 	}
@@ -133,7 +134,7 @@ func saveToken(token string) error {
 	}
 	// The command goes through stdin, so the token is not visible in the process list.
 	cmd := exec.Command("security", "-i")
-	cmd.Stdin = strings.NewReader("add-generic-password -U -s claude-deck -a telegram -w " + token + "\n")
+	cmd.Stdin = strings.NewReader("add-generic-password -U -s negah -a telegram -w " + token + "\n")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("keychain: %w: %s", err, out)
 	}
@@ -144,12 +145,12 @@ func saveToken(token string) error {
 }
 
 func deleteToken() {
-	_ = exec.Command("security", "delete-generic-password", "-s", "claude-deck", "-a", "telegram").Run()
+	_ = exec.Command("security", "delete-generic-password", "-s", "negah", "-a", "telegram").Run()
 }
 
 // setOpenAtLogin adds or removes the launch agent that starts the app at login.
 func setOpenAtLogin(home string, on bool) error {
-	path := filepath.Join(home, "Library", "LaunchAgents", "com.mort3za.claude-deck.plist")
+	path := filepath.Join(home, "Library", "LaunchAgents", "com.mort3za.negah.plist")
 	if !on {
 		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
@@ -165,7 +166,7 @@ func setOpenAtLogin(home string, on bool) error {
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>Label</key><string>com.mort3za.claude-deck</string>
+  <key>Label</key><string>com.mort3za.negah</string>
   <key>ProgramArguments</key><array><string>`+exe+`</string><string>--background</string></array>
   <key>RunAtLoad</key><true/>
 </dict>

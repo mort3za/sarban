@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>Claude Deck</title>
+<title>Negah</title>
 <link rel="stylesheet" href="style.css">
 
 <svg hidden>
@@ -23,6 +23,7 @@
   <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5"/></symbol>
   <symbol id="i-again" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6L13 6M13 3v3h-3"/></symbol>
+  <symbol id="i-update" viewBox="0 0 16 16"><path d="M8 2.5v8M4.8 7.5L8 10.7l3.2-3.2M3 13.5h10"/></symbol>
   <symbol id="i-sound" viewBox="0 0 16 16"><path d="M2.5 6.2v3.6h2.3L8.2 13V3L4.8 6.2z"/><path d="M10.7 6a2.8 2.8 0 0 1 0 4M12.6 4a5.6 5.6 0 0 1 0 8"/></symbol>
 </svg>
 
@@ -35,6 +36,7 @@
   <button class="tool" id="projects-button" data-action="projects" title="Projects (P)"><svg><use href="#i-projects"/></svg><span>Projects</span></button>
   <button class="tool" id="filter-button" popovertarget="filter-menu" title="Filter (F)"><svg><use href="#i-filter"/></svg><span>Filter</span><b id="filter-count" hidden></b></button>
   <button class="tool" id="sort-button" popovertarget="sort-menu" title="Sort (S)"><svg><use href="#i-sort"/></svg><span>Sort</span></button>
+  <button class="tool" id="update-button" data-action="install-update" hidden><svg><use href="#i-update"/></svg><span>Update</span></button>
   <button class="tool" id="more-button" popovertarget="more-menu" title="Menu" aria-label="Menu"><svg><use href="#i-more"/></svg></button>
 </header>
 
@@ -50,6 +52,7 @@
   <hr>
   <button data-action="settings">Settings… <kbd>⌘,</kbd></button>
   <button data-action="shortcuts">Keyboard shortcuts <kbd>?</kbd></button>
+  <button data-action="about">About Negah</button>
 </div>
 
 <p id="message" role="alert" hidden></p>
@@ -110,6 +113,12 @@
       </div>
       <p id="telegram-state" class="state" role="status"></p>
     </section>
+    <section>
+      <h2>Updates</h2>
+      <label class="line"><span>Check for updates automatically</span><input type="checkbox" role="switch" name="autoUpdate"></label>
+      <div class="line"><span id="version"></span><button type="button" class="small" id="check-update"></button></div>
+      <p id="update-state" class="state" role="status"></p>
+    </section>
   </form>
 </dialog>
 
@@ -136,6 +145,15 @@
     <dt>Close the window, keep the menu bar icon</dt><dd><kbd>⌘W</kbd></dd>
     <dt>Close a menu or panel</dt><dd><kbd>Esc</kbd></dd>
   </dl>
+</dialog>
+
+<dialog id="about" class="narrow" aria-labelledby="about-title">
+  <div class="top"><h1 id="about-title">Negah</h1><button class="icon" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+  <div class="scroll" tabindex="-1" autofocus>
+    <p>All your Claude Code chats on one calm board.</p>
+    <p class="hint" id="about-version"></p>
+    <button class="link" data-action="github">github.com/mort3za/negah</button>
+  </div>
 </dialog>
 <script type="module" src="app.js"></script>
 </html>

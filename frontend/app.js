@@ -23,6 +23,8 @@ let projects = new Map(); // folder -> project
 let sounds = [];
 let settings;
 let hasToken = false;
+let version;
+let update = ''; // version of the update, if there is one
 const cards = new Map(); // session ID -> card element
 const opening = new Set();
 
@@ -575,6 +577,27 @@ function telegramState(text, bad = false) {
   $('telegram-state').classList.toggle('bad', bad);
 }
 
+function showAbout() {
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  $('about').showModal();
+}
+
+function updateState(text, bad = false) {
+  $('update-state').textContent = text;
+  $('update-state').classList.toggle('bad', bad);
+}
+
+function renderUpdate() {
+  const own = version === 'dev';
+  $('version').textContent = own ? 'Your own build, without updates' : `Version ${version}`;
+  $('about-version').textContent = own ? 'Your own build' : `Version ${version}`;
+  $('update-button').hidden = !update;
+  $('update-button').title = `Install version ${update} and restart Negah`;
+  $('check-update').hidden = own;
+  $('check-update').dataset.action = update ? 'install-update' : 'check-update';
+  $('check-update').textContent = update ? `Update to ${update} and restart` : 'Check for updates';
+}
+
 async function showSettings() {
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
   try {
@@ -615,6 +638,8 @@ const ACTIONS = {
   settings: showSettings,
   projects: showProjects,
   shortcuts: () => $('shortcuts').showModal(),
+  about: showAbout,
+  github: () => window.runtime.BrowserOpenURL('https://github.com/mort3za/negah'),
   'test-notification': () => api.TestNotification(),
   async 'save-token'() {
     telegramState('Checking the token…');
@@ -641,6 +666,30 @@ const ACTIONS = {
     telegramState('Sending…');
     await api.TestTelegram();
     telegramState('Sent. Look at Telegram.');
+  },
+  async 'check-update'() {
+    $('check-update').disabled = true;
+    updateState('Checking…');
+    try {
+      update = await api.CheckUpdate();
+      updateState(update ? '' : 'You have the newest version.');
+    } catch (e) {
+      updateState(errorText(e), true);
+    }
+    $('check-update').disabled = false;
+    renderUpdate();
+  },
+  async 'install-update'() {
+    const buttons = [$('update-button'), $('check-update')];
+    for (const b of buttons) b.disabled = true;
+    updateState('Downloading the update. Negah restarts when it is ready.');
+    try {
+      await api.InstallUpdate(); // then the app closes
+    } catch (e) {
+      updateState(errorText(e), true);
+      if (!$('settings').open) showMessage(errorText(e));
+      for (const b of buttons) b.disabled = false;
+    }
   },
 };
 
@@ -744,7 +793,7 @@ search.addEventListener('input', render);
 
 async function start() {
   const state = await api.State();
-  ({ sessions, settings, hasToken, sounds } = state);
+  ({ sessions, settings, hasToken, sounds, version, update } = state);
   setProjects(state.projects);
   setTheme(settings.theme);
   render();
@@ -756,6 +805,12 @@ async function start() {
     if (details.open && !getSelection().toString()) api.Details(detailsID).then((d) => details.open && d.id === detailsID && renderDetails(d), () => {});
   });
   window.runtime.EventsOn('show-settings', showSettings);
+  window.runtime.EventsOn('show-about', showAbout);
+  renderUpdate();
+  window.runtime.EventsOn('update', (found) => {
+    update = found;
+    renderUpdate();
+  });
   setInterval(() => {
     render(); // the times on the cards
     for (const node of details.querySelectorAll('[data-since]')) node.textContent = since(+node.dataset.since);

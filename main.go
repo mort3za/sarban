@@ -24,7 +24,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	dataDir := filepath.Join(home, "Library", "Application Support", "claude-deck")
+	dataDir := filepath.Join(home, "Library", "Application Support", "negah")
 	if len(os.Args) > 1 && os.Args[1] == "hook" {
 		runHook(socketPath(dataDir))
 		return
@@ -37,7 +37,7 @@ func main() {
 	app := newApp(home, dataDir)
 	background := slices.Contains(os.Args[1:], "--background")
 	err = wails.Run(&options.App{
-		Title:             "Claude Deck",
+		Title:             "Negah",
 		Width:             1080,
 		Height:            760,
 		MinWidth:          440,
@@ -53,7 +53,7 @@ func main() {
 			}
 		},
 		SingleInstanceLock: &options.SingleInstanceLock{
-			UniqueId:               "com.mort3za.claude-deck",
+			UniqueId:               "com.mort3za.negah",
 			OnSecondInstanceLaunch: func(options.SecondInstanceData) { app.menuAction("show") },
 		},
 		Mac: &mac.Options{TitleBar: mac.TitleBarHiddenInset()},

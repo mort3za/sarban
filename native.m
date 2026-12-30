@@ -92,7 +92,7 @@ static NSString *countText(NSInteger waiting, NSInteger busy, NSInteger idle) {
   }
   if (!self.item) {
     self.item = [NSStatusBar.systemStatusBar statusItemWithLength:NSVariableStatusItemLength];
-    self.item.autosaveName = @"claude-deck";
+    self.item.autosaveName = @"negah";
     self.item.menu = [NSMenu new];
     self.item.menu.delegate = self;
     self.item.menu.autoenablesItems = NO;
@@ -109,7 +109,7 @@ static NSString *countText(NSInteger waiting, NSInteger busy, NSInteger idle) {
   }
   self.frames = [NSMutableDictionary dictionary];
   NSString *text = countText(waiting, busy, [self count:@"idle"]);
-  self.item.button.toolTip = [@"Claude Deck: " stringByAppendingString:text];
+  self.item.button.toolTip = [@"Negah: " stringByAppendingString:text];
   self.item.button.accessibilityLabel = self.item.button.toolTip;
   [self draw];
 }
@@ -158,10 +158,11 @@ static NSString *countText(NSInteger waiting, NSInteger busy, NSInteger idle) {
   }
   if (menu.numberOfItems == 0) [self add:@"No open chats" action:nil value:nil to:menu].enabled = NO;
   [menu addItem:NSMenuItem.separatorItem];
-  [self add:@"Show Claude Deck" action:@selector(run:) value:@"show" to:menu];
+  [self add:@"Show Negah" action:@selector(run:) value:@"show" to:menu];
   [self add:@"Settings…" action:@selector(run:) value:@"settings" to:menu];
+  [self add:@"About Negah" action:@selector(run:) value:@"about" to:menu];
   [menu addItem:NSMenuItem.separatorItem];
-  [self add:@"Quit Claude Deck" action:@selector(run:) value:@"quit" to:menu];
+  [self add:@"Quit Negah" action:@selector(run:) value:@"quit" to:menu];
 }
 
 - (void)open:(NSMenuItem *)item { goOpenChat((char *)[item.representedObject UTF8String]); }
