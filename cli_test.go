@@ -86,6 +86,13 @@ func TestMutedAppIsSilent(t *testing.T) {
 	}
 }
 
+func TestMenuStateBeforeTheFirstList(t *testing.T) {
+	data, err := menuState(Settings{MenuBar: true, Muted: true}, nil)
+	if want := `{"chats":[],"menuBar":true,"muted":true}`; err != nil || string(data) != want {
+		t.Errorf("got %s, %v; want %s", data, err, want)
+	}
+}
+
 func TestCLI(t *testing.T) {
 	// A socket path has a short limit, so t.TempDir is too long.
 	home, err := os.MkdirTemp("/tmp", "sarban")

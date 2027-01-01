@@ -27,8 +27,17 @@ func goMenuAction(name *C.char) { go onMenuAction(C.GoString(name)) }
 
 func nativeStart() { C.nativeStart() }
 
+// menuState always has a list of chats: the settings can change before the first list is
+// there, and a null stops the app.
+func menuState(set Settings, sessions []Session) ([]byte, error) {
+	if sessions == nil {
+		sessions = []Session{}
+	}
+	return json.Marshal(map[string]any{"menuBar": set.MenuBar, "muted": set.Muted, "chats": sessions})
+}
+
 func updateMenuBar(set Settings, sessions []Session) {
-	data, err := json.Marshal(map[string]any{"menuBar": set.MenuBar, "muted": set.Muted, "chats": sessions})
+	data, err := menuState(set, sessions)
 	if err != nil {
 		return
 	}
