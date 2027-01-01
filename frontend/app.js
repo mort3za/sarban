@@ -395,7 +395,7 @@ function renderMuted() {
   const { muted } = settings;
   const button = $('mute-button');
   button.ariaPressed = muted;
-  button.title = muted ? 'Muted: no sounds, notifications and Telegram messages. Click to turn them on.' : 'Mute sounds, notifications and Telegram messages';
+  button.title = muted ? 'Muted: no sounds, notifications and Telegram messages. Click to turn them on (M).' : 'Mute sounds, notifications and Telegram messages (M)';
   button.querySelector('use').setAttribute('href', muted ? '#i-muted' : '#i-bell');
   button.querySelector('span').hidden = !muted;
 }
@@ -812,6 +812,7 @@ const KEYS = {
   f: () => $('filter-menu').showPopover(),
   s: () => $('sort-menu').showPopover(),
   p: showProjects,
+  m: () => ACTIONS.mute(),
   n: () => focusCard(board.querySelector('.card.waiting')),
   t: () => {
     const dark = settings.theme === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : settings.theme === 'dark';

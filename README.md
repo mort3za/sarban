@@ -89,6 +89,7 @@ Be careful with Telegram: the chat that you connect can allow what Claude asks f
 | <kbd>Space</kbd> or <kbd>O</kbd> | Open the chat in its app |
 | <kbd>P</kbd> | Projects: pictures, sounds and new chats |
 | <kbd>⌘</kbd> <kbd>F</kbd> | Search |
+| <kbd>M</kbd> | Mute all signals, on or off |
 | <kbd>T</kbd> | Light or dark |
 | <kbd>?</kbd> | Show all keys |
 

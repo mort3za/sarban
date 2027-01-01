@@ -15,9 +15,9 @@ static NSColor *waitingColor(void) { return [NSColor colorWithSRGBRed:1.0 green:
 
 // The icon is a small board with three columns. Working: the columns move. They have
 // the text color: blue is not visible on a blue menu bar. Waiting: a yellow sign
-// with "!". The numbers count the chats. t goes from 0 to 1 in one loop of the
+// with "!". The numbers count the chats. Muted: a crossed-out bell at the end. t goes from 0 to 1 in one loop of the
 // animation.
-NSImage *deckIcon(NSInteger waiting, NSInteger busy, double t) {
+NSImage *deckIcon(NSInteger waiting, NSInteger busy, BOOL muted, double t) {
   NSFont *font = [NSFont monospacedDigitSystemFontOfSize:12 weight:NSFontWeightSemibold];
   NSString *waitingText = @(waiting).stringValue, *busyText = @(busy).stringValue;
   NSDictionary *measure = @{NSFontAttributeName: font};
@@ -27,6 +27,10 @@ NSImage *deckIcon(NSInteger waiting, NSInteger busy, double t) {
   if (waiting > 0 && busy > 0) width += 7;
   if (busy > 0) width += 15 + 4 + ceil([busyText sizeWithAttributes:measure].width);
   if (calm) width = 15;
+  NSImage *bell = muted ? [NSImage imageWithSystemSymbolName:@"bell.slash.fill" accessibilityDescription:nil] : nil;
+  bell = [bell imageWithSymbolConfiguration:[NSImageSymbolConfiguration configurationWithPointSize:11 weight:NSFontWeightMedium]];
+  CGFloat bellX = width + 5;
+  if (bell) width = bellX + ceil(bell.size.width);
 
   NSImage *image = [NSImage imageWithSize:NSMakeSize(width, 18) flipped:NO drawingHandler:^BOOL(NSRect rect) {
     NSDictionary *text = @{NSFontAttributeName: font, NSForegroundColorAttributeName: NSColor.labelColor};
@@ -54,6 +58,12 @@ NSImage *deckIcon(NSInteger waiting, NSInteger busy, double t) {
       }
       x += 15 + 4;
       if (busy > 0) [busyText drawAtPoint:NSMakePoint(x, 1.5) withAttributes:text];
+    }
+    if (bell) {
+      // The color is set here, because it depends on the menu bar.
+      NSImageSymbolConfiguration *color = [NSImageSymbolConfiguration configurationWithPaletteColors:@[calm ? NSColor.blackColor : NSColor.labelColor]];
+      NSSize size = bell.size;
+      [[bell imageWithSymbolConfiguration:[bell.symbolConfiguration configurationByApplyingConfiguration:color]] drawInRect:NSMakeRect(bellX, (18 - size.height) / 2, size.width, size.height)];
     }
     return YES;
   }];
@@ -119,7 +129,7 @@ static NSString *countText(NSInteger waiting, NSInteger busy, NSInteger idle) {
   self.frame = self.timer ? (self.frame + 1) % loopFrames : 0;
   NSImage *image = self.frames[@(self.frame)];
   if (!image) {
-    image = deckIcon([self count:@"waiting"], [self count:@"busy"], (double)self.frame / loopFrames + 0.1);
+    image = deckIcon([self count:@"waiting"], [self count:@"busy"], [self.state[@"muted"] boolValue], (double)self.frame / loopFrames + 0.1);
     self.frames[@(self.frame)] = image;
   }
   self.item.button.image = image;
