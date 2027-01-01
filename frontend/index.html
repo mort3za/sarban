@@ -24,6 +24,8 @@
   <symbol id="i-chevron" viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5"/></symbol>
   <symbol id="i-again" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6L13 6M13 3v3h-3"/></symbol>
   <symbol id="i-update" viewBox="0 0 16 16"><path d="M8 2.5v8M4.8 7.5L8 10.7l3.2-3.2M3 13.5h10"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 16 16"><path d="M4 7a4 4 0 0 1 8 0c0 3 1.3 4 1.3 4H2.7S4 10 4 7zM6.7 13.5h2.6"/></symbol>
+  <symbol id="i-muted" viewBox="0 0 16 16"><path d="M5.6 3.8A4 4 0 0 1 12 7c0 1.2.2 2.1.5 2.8M11 11H2.7S4 10 4 7M6.7 13.5h2.6M2.5 2.5l11 11"/></symbol>
   <symbol id="i-sound" viewBox="0 0 16 16"><path d="M2.5 6.2v3.6h2.3L8.2 13V3L4.8 6.2z"/><path d="M10.7 6a2.8 2.8 0 0 1 0 4M12.6 4a5.6 5.6 0 0 1 0 8"/></symbol>
 </svg>
 
@@ -37,6 +39,7 @@
   <button class="tool" id="filter-button" popovertarget="filter-menu" title="Filter (F)"><svg><use href="#i-filter"/></svg><span>Filter</span><b id="filter-count" hidden></b></button>
   <button class="tool" id="sort-button" popovertarget="sort-menu" title="Sort (S)"><svg><use href="#i-sort"/></svg><span>Sort</span></button>
   <button class="tool" id="update-button" data-action="install-update" hidden><svg><use href="#i-update"/></svg><span>Update</span></button>
+  <button class="tool" id="mute-button" data-action="mute" aria-label="Mute all signals"><svg><use/></svg><span>Muted</span></button>
   <button class="tool" id="more-button" popovertarget="more-menu" title="Menu" aria-label="Menu"><svg><use href="#i-more"/></svg></button>
 </header>
 
@@ -73,6 +76,11 @@
         <label><input type="radio" name="cardStyle" value="image">Image</label>
       </fieldset>
       <p class="hint">All cards of a project have the same color or image. You can change it in Projects. Cards that need you stay yellow.</p>
+    </section>
+    <section>
+      <h2>Signals</h2>
+      <label class="line"><span>Mute all signals</span><input type="checkbox" role="switch" name="muted"></label>
+      <p class="hint">No sounds, no macOS notifications and no Telegram messages. Your choices below stay for later.</p>
     </section>
     <section>
       <h2>When a chat is done</h2>
@@ -124,7 +132,7 @@
 </dialog>
 
 <dialog id="projects" class="medium" aria-labelledby="projects-title">
-  <div class="top"><h1 id="projects-title">Projects</h1><button class="small" id="all-sound" popovertarget="sound-menu"></button><button class="icon" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+  <div class="top"><h1 id="projects-title">Projects</h1><button class="small" data-action="add-project">Add project…</button><button class="small" id="all-sound" popovertarget="sound-menu"></button><button class="icon" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
   <ul class="scroll" id="project-list" tabindex="-1" autofocus></ul>
   <div class="menu" id="sound-menu" popover aria-label="Sound"></div>
 </dialog>

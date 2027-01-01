@@ -27,8 +27,8 @@ func goMenuAction(name *C.char) { go onMenuAction(C.GoString(name)) }
 
 func nativeStart() { C.nativeStart() }
 
-func updateMenuBar(show bool, sessions []Session) {
-	data, err := json.Marshal(map[string]any{"menuBar": show, "chats": sessions})
+func updateMenuBar(set Settings, sessions []Session) {
+	data, err := json.Marshal(map[string]any{"menuBar": set.MenuBar, "muted": set.Muted, "chats": sessions})
 	if err != nil {
 		return
 	}

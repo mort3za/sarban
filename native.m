@@ -109,6 +109,7 @@ static NSString *countText(NSInteger waiting, NSInteger busy, NSInteger idle) {
   }
   self.frames = [NSMutableDictionary dictionary];
   NSString *text = countText(waiting, busy, [self count:@"idle"]);
+  if ([state[@"muted"] boolValue]) text = [text stringByAppendingString:@", muted"];
   self.item.button.toolTip = [@"Sarban: " stringByAppendingString:text];
   self.item.button.accessibilityLabel = self.item.button.toolTip;
   [self draw];
@@ -158,6 +159,7 @@ static NSString *countText(NSInteger waiting, NSInteger busy, NSInteger idle) {
   }
   if (menu.numberOfItems == 0) [self add:@"No open chats" action:nil value:nil to:menu].enabled = NO;
   [menu addItem:NSMenuItem.separatorItem];
+  [self add:@"Mute all signals" action:@selector(run:) value:@"mute" to:menu].state = [self.state[@"muted"] boolValue] ? NSControlStateValueOn : NSControlStateValueOff;
   [self add:@"Show Sarban" action:@selector(run:) value:@"show" to:menu];
   [self add:@"Settings…" action:@selector(run:) value:@"settings" to:menu];
   [self add:@"About Sarban" action:@selector(run:) value:@"about" to:menu];

@@ -22,6 +22,7 @@ import (
 type Bridge struct {
 	bot     func() (Telegram, TelegramSettings) // the current settings
 	session func(id string) (Session, bool)     // only chats on the board
+	muted   func() bool                         // no new messages; the buttons of old ones still work
 
 	checkEvery time.Duration // how often to look if the user answered on the Mac
 
@@ -50,11 +51,14 @@ type fullReply struct {
 // keepReplies is how long the button of a done message works.
 const keepReplies = 24 * time.Hour
 
-func NewBridge(bot func() (Telegram, TelegramSettings), session func(string) (Session, bool)) *Bridge {
-	return &Bridge{bot: bot, session: session, checkEvery: refreshEvery, pending: map[string]*pendingRequest{}, replies: map[int]fullReply{}, seen: map[string]time.Time{}}
+func NewBridge(bot func() (Telegram, TelegramSettings), session func(string) (Session, bool), muted func() bool) *Bridge {
+	return &Bridge{bot: bot, session: session, muted: muted, checkEvery: refreshEvery, pending: map[string]*pendingRequest{}, replies: map[int]fullReply{}, seen: map[string]time.Time{}}
 }
 
-func (b *Bridge) Listen(socket string) error {
+func (b *Bridge) Listen(socket string) error { return listen(socket, b.handle) }
+
+// listen makes a socket that only this user can open, and handles each connection.
+func listen(socket string, handle func(net.Conn)) error {
 	if err := os.MkdirAll(filepath.Dir(socket), 0o700); err != nil {
 		return err
 	}
@@ -70,10 +74,10 @@ func (b *Bridge) Listen(socket string) error {
 		for {
 			conn, err := l.Accept()
 			if err != nil {
-				log.Print("hook socket: ", err)
+				log.Print(filepath.Base(socket), ": ", err)
 				return
 			}
-			go b.handle(conn)
+			go handle(conn)
 		}
 	}()
 	return nil
@@ -106,7 +110,7 @@ func (b *Bridge) handle(conn net.Conn) {
 	}
 	bot, set := b.bot()
 	session, ok := b.session(req.SessionID)
-	if !ok || !set.Enabled || !set.Waiting || !set.Answer || bot.token == "" || !privateChatID.MatchString(set.ChatID) {
+	if !ok || b.muted() || !set.Enabled || !set.Waiting || !set.Answer || bot.token == "" || !privateChatID.MatchString(set.ChatID) {
 		return
 	}
 	b.mu.Lock()
@@ -129,6 +133,9 @@ func (b *Bridge) handle(conn net.Conn) {
 	select {
 	case <-time.After(time.Duration(set.DelaySecs) * time.Second):
 	case <-ctx.Done():
+		return
+	}
+	if b.muted() { // during the delay
 		return
 	}
 

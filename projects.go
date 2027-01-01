@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -11,18 +12,21 @@ import (
 	"sync"
 )
 
-// Project is one folder with chats. All its chats share one image and one sound.
+// Project is one folder with chats, or a folder that the user added. All its chats share
+// one image and one sound.
 type Project struct {
 	Dir   string `json:"dir"`
 	Name  string `json:"name"`
 	About string `json:"about"` // text about the project; it gives the topic of the image
 	Image int    `json:"image"` // image variant
 	Sound string `json:"sound"`
+	Added bool   `json:"added"` // the user added it, so it stays without chats
 }
 
 type projectPrefs struct {
 	Image int    `json:"image"`
 	Sound string `json:"sound"`
+	Added bool   `json:"added,omitempty"`
 }
 
 // Projects keeps the image and the sound of each project in projects.json.
@@ -47,7 +51,7 @@ func loadProjects(path string, sounds []string) *Projects {
 	return p
 }
 
-// List returns the projects of these chats, by name. A new project gets a
+// List returns the projects of these chats and the added ones, by name. A new project gets a
 // sound that no other project has. The one with the most chats chooses first.
 func (p *Projects) List(sessions []Session) []Project {
 	p.mu.Lock()
@@ -60,6 +64,11 @@ func (p *Projects) List(sessions []Session) []Project {
 		}
 	}
 	slices.SortStableFunc(firsts, func(a, b Session) int { return chats[b.ProjectDir] - chats[a.ProjectDir] })
+	for _, dir := range slices.Sorted(maps.Keys(p.prefs)) {
+		if p.prefs[dir].Added && chats[dir] == 0 {
+			firsts = append(firsts, Session{ProjectDir: dir, Project: filepath.Base(dir)})
+		}
+	}
 
 	list, isNew := []Project{}, false
 	for _, s := range firsts {
@@ -74,7 +83,7 @@ func (p *Projects) List(sessions []Session) []Project {
 			about = aboutProject(s.ProjectDir)
 			p.about[s.ProjectDir] = about
 		}
-		list = append(list, Project{s.ProjectDir, s.Project, about, pref.Image, pref.Sound})
+		list = append(list, Project{s.ProjectDir, s.Project, about, pref.Image, pref.Sound, pref.Added})
 	}
 	if isNew {
 		if err := p.save(); err != nil {
@@ -102,6 +111,12 @@ func (p *Projects) Sound(dir string) string {
 	return p.prefs[dir].Sound
 }
 
+func (p *Projects) IsAdded(dir string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.prefs[dir].Added
+}
+
 func (p *Projects) SetSound(dir, sound string) error {
 	if !slices.Contains(p.sounds, sound) {
 		return errors.New("this sound does not exist")
@@ -111,6 +126,21 @@ func (p *Projects) SetSound(dir, sound string) error {
 
 func (p *Projects) NewImage(dir string) error {
 	return p.change(dir, func(pref *projectPrefs) { pref.Image++ })
+}
+
+// Add keeps a project in the list, also without chats. List gives it a sound.
+func (p *Projects) Add(dir string) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	pref := p.prefs[dir]
+	pref.Added = true
+	p.prefs[dir] = pref
+	return p.save()
+}
+
+// Remove undoes Add. A project with chats stays in the list.
+func (p *Projects) Remove(dir string) error {
+	return p.change(dir, func(pref *projectPrefs) { pref.Added = false })
 }
 
 func (p *Projects) change(dir string, edit func(*projectPrefs)) error {

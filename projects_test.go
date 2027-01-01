@@ -93,6 +93,30 @@ func TestProjectsHaveDifferentSounds(t *testing.T) {
 	}
 }
 
+func TestAddedProject(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "projects.json")
+	chats := []Session{{ProjectDir: "/chat", Project: "chat"}}
+	p := loadProjects(path, soundNames())
+	p.List(chats)
+	for _, dir := range []string{"/x/new", "/chat"} {
+		if err := p.Add(dir); err != nil {
+			t.Fatal(err)
+		}
+	}
+	list := loadProjects(path, soundNames()).List(chats) // after a restart
+	if len(list) != 2 || list[1].Dir != "/x/new" || list[1].Name != "new" || !list[1].Added || list[1].Sound == "" || list[1].Sound == list[0].Sound {
+		t.Errorf("added: %+v", list)
+	}
+	for _, dir := range []string{"/x/new", "/chat"} {
+		if err := p.Remove(dir); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if list := loadProjects(path, soundNames()).List(chats); len(list) != 1 || list[0].Dir != "/chat" || list[0].Added {
+		t.Errorf("removed: %+v", list)
+	}
+}
+
 func TestOneSoundForAllProjects(t *testing.T) {
 	dir := t.TempDir()
 	settings, err := loadSettings(filepath.Join(dir, "settings.json"))

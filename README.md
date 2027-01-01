@@ -31,7 +31,9 @@ Sarban is a small Mac app that watches them for you. It shows your chats from **
 
 **One click to the chat.** Click the arrow on a card and the chat opens in its own app. Click the card to read the last messages, the open question, the cost and more.
 
-**A sound for each project.** Every project has its own picture and its own tune, so you can hear which one is ready. Don't like one? Change it in *Projects*, or choose the same sound for all.
+**A sound for each project.** Every project has its own picture and its own tune, so you can hear which one is ready. Don't like one? Change it in *Projects*, or choose the same sound for all. You can also add a project there before its first chat.
+
+**Quiet when you want.** Click the bell, or *Mute all signals* in the menu bar, to stop all sounds, notifications and Telegram messages. Click it again and everything is as before.
 
 **Always in the menu bar.** Close the window if you like. The small icon at the top of your screen still shows what your chats do.
 
@@ -64,6 +66,20 @@ This part is optional and takes a few minutes.
 
 Now Claude can reach you anywhere. You can still answer on your Mac: the first answer counts. Keep your Mac awake and Sarban open while you are away.
 
+## Let Claude change the settings
+
+You can also ask Claude, or another agent, to set up Sarban for you: "Make Sarban dark and turn off the sounds." The agent does it with commands in the terminal, and the open window changes at once.
+
+Agents do not know these commands, so give them this line, for example in your `CLAUDE.md`:
+
+```
+To change the settings of the Sarban app, run: /Applications/Sarban.app/Contents/MacOS/sarban help
+```
+
+Sarban must be open. The commands can do everything that you see in *Settings*, except install an update.
+
+Be careful with Telegram: the chat that you connect can allow what Claude asks for, and an agent can change that chat with a command. So let Claude ask you before it runs `sarban`, and do not put it in the list of commands that are always allowed.
+
 ## Useful keys
 
 | Key | What it does |
@@ -94,7 +110,7 @@ Open the **⋯** menu and click *About Sarban*. To look for a new version now, u
 Sarban shows chats from VS Code and Paseo, but not chats that run in a terminal. Closed chats from the last 7 days are hidden at first: turn on *Closed* in *Filter*.
 
 **A chat was done, but I heard nothing.**
-Short work, under one minute, stays silent. You can change this time in *Settings*.
+Look at the bell at the top: when it says *Muted*, click it. Also, short work, under one minute, stays silent. You can change this time in *Settings*.
 
 **I want a sound when Claude needs me, too.**
 Turn on *Play a sound* under *When a chat needs you* in *Settings*. At first, you only get a notification.

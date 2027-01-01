@@ -37,6 +37,7 @@ type App struct {
 	update   release // empty if there is none
 
 	updating sync.Mutex
+	cli      sync.Mutex // two agents, or an agent and the menu, can change settings at the same time
 }
 
 // State is what the window needs to start.
@@ -58,7 +59,7 @@ func newApp(home, dataDir string) *App {
 	}
 	a := &App{home: home, dataDir: dataDir, store: NewStore(filepath.Join(home, ".claude"), filepath.Join(home, ".paseo")), settings: settings,
 		projects: loadProjects(filepath.Join(dataDir, "projects.json"), soundNames())}
-	a.bridge = NewBridge(a.telegram, a.findSession)
+	a.bridge = NewBridge(a.telegram, a.findSession, func() bool { return settings.Get().Muted })
 	return a
 }
 
@@ -73,6 +74,9 @@ func (a *App) startup(ctx context.Context) {
 	onMenuAction = a.menuAction
 	nativeStart()
 	if err := a.bridge.Listen(socketPath(a.dataDir)); err != nil {
+		log.Print(err)
+	}
+	if err := listen(cliSocketPath(a.dataDir), a.handleCLI); err != nil {
 		log.Print(err)
 	}
 	// The app can have a new place on disk since the last start.
@@ -97,11 +101,33 @@ func (a *App) menuAction(name string) {
 		runtime.Quit(a.ctx)
 		return
 	}
+	if name == "mute" {
+		if err := a.toggleMuted(); err != nil {
+			log.Print(err)
+		}
+		a.emitSettings()
+		return
+	}
 	runtime.WindowShow(a.ctx)
 	runtime.WindowUnminimise(a.ctx)
 	if name == "settings" || name == "about" {
 		runtime.EventsEmit(a.ctx, "show-"+name)
 	}
+}
+
+func (a *App) toggleMuted() error {
+	a.cli.Lock()
+	defer a.cli.Unlock()
+	s := a.settings.Get()
+	s.Muted = !s.Muted
+	return a.SaveSettings(s)
+}
+
+// emitSettings tells the window about a change from another place. The window saves the
+// full set, so it must not keep the old values.
+func (a *App) emitSettings() {
+	bot, _ := a.telegram()
+	runtime.EventsEmit(a.ctx, "settings", a.settings.Get(), bot.token != "")
 }
 
 // watch reads the chats all the time, also when the window is closed.
@@ -128,7 +154,7 @@ func (a *App) watch() {
 		}
 		if string(data) != last {
 			last = string(data)
-			updateMenuBar(a.settings.Get().MenuBar, sessions)
+			updateMenuBar(a.settings.Get(), sessions)
 			runtime.EventsEmit(a.ctx, "chats", sessions, projects)
 		}
 	}
@@ -137,6 +163,9 @@ func (a *App) watch() {
 // signal tells the user about one event: sound, macOS and Telegram.
 func (a *App) signal(e Event) {
 	set, s := a.settings.Get(), e.Session
+	if set.Muted {
+		return
+	}
 	if e.Kind == "done" {
 		if s.Helper || e.Worked < time.Duration(set.MinWorkSecs)*time.Second {
 			return
@@ -180,11 +209,12 @@ func (a *App) signal(e Event) {
 	}
 }
 
-// stays waits for the Telegram delay and reports if the chat still has the status.
+// stays waits for the Telegram delay and reports if the chat still has the status and the
+// user did not mute the app.
 func (a *App) stays(id, status string, set Settings) bool {
 	time.Sleep(time.Duration(set.Telegram.DelaySecs)*time.Second + refreshEvery)
 	s, ok := a.findSession(id)
-	return ok && s.Status == status
+	return ok && s.Status == status && !a.settings.Get().Muted
 }
 
 func (a *App) sendTelegram(set Settings, text string) {
@@ -276,11 +306,11 @@ func (a *App) SaveSettings(s Settings) error {
 	if s.AutoUpdate && !old.AutoUpdate && version != "dev" {
 		go a.autoCheckUpdate()
 	}
-	if s.MenuBar != old.MenuBar {
+	if s.MenuBar != old.MenuBar || s.Muted != old.Muted {
 		a.mu.Lock()
 		sessions := a.sessions
 		a.mu.Unlock()
-		updateMenuBar(s.MenuBar, sessions)
+		updateMenuBar(s, sessions)
 	}
 	return nil
 }
@@ -343,6 +373,18 @@ func (a *App) PlaySound(name string) { go a.play(name) }
 
 func (a *App) SetProjectSound(dir, sound string) error { return a.projects.SetSound(dir, sound) }
 
+// AddProject asks the user for a folder and returns its project, or "" if the user cancels.
+func (a *App) AddProject() (string, error) {
+	dir, err := runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{Title: "Add a project"})
+	if err != nil || dir == "" {
+		return "", err
+	}
+	dir = projectDir(dir)
+	return dir, a.projects.Add(dir)
+}
+
+func (a *App) RemoveProject(dir string) error { return a.projects.Remove(dir) }
+
 func (a *App) NewProjectImage(dir string) error { return a.projects.NewImage(dir) }
 
 // TestNotification gives the same signals as a chat that needs the user.
@@ -378,14 +420,15 @@ func (a *App) Open(id string) error {
 	return a.openVSCode(d.Folder, newChatURL+"?session="+url.QueryEscape(id))
 }
 
-// NewChat opens an empty chat for a project, in the app of its newest chat.
+// NewChat opens an empty chat for a project, in the app of its newest chat. A project
+// without chats opens in VS Code.
 func (a *App) NewChat(dir string) error {
 	sessions, err := a.store.List()
 	if err != nil {
 		return err
 	}
 	last, ok := newestChat(sessions, dir)
-	if !ok {
+	if !ok && !a.projects.IsAdded(dir) {
 		return errors.New("this project has no chats any more")
 	}
 	if last.Source != "paseo" {

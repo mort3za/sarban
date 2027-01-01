@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -28,6 +29,10 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "hook" {
 		runHook(socketPath(dataDir))
 		return
+	}
+	// macOS can start the app with its own flags, so other flags open the window.
+	if len(os.Args) > 1 && (!strings.HasPrefix(os.Args[1], "-") || os.Args[1] == "--help" || os.Args[1] == "-h") {
+		os.Exit(runCLI(cliSocketPath(dataDir), os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 	}
 
 	frontend, err := fs.Sub(assets, "frontend")

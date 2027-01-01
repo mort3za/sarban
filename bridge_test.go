@@ -85,16 +85,22 @@ func (f *fakeTelegram) reply(text string) {
 }
 
 func startBridge(t *testing.T) (*fakeTelegram, string) {
-	return startBridgeWithStatus(t, func() string { return "waiting" })
+	return startBridgeWith(t, func() string { return "waiting" }, 0, notMuted)
 }
 
+func notMuted() bool { return false }
+
 func startBridgeWithStatus(t *testing.T, status func() string) (*fakeTelegram, string) {
+	return startBridgeWith(t, status, 0, notMuted)
+}
+
+func startBridgeWith(t *testing.T, status func() string, delaySecs int, muted func() bool) (*fakeTelegram, string) {
 	f, url := startFakeTelegram(t)
-	set := TelegramSettings{Enabled: true, Waiting: true, Answer: true, ChatID: "42"}
+	set := TelegramSettings{Enabled: true, Waiting: true, Answer: true, ChatID: "42", DelaySecs: delaySecs}
 	b := NewBridge(func() (Telegram, TelegramSettings) { return Telegram{url, "1:x"}, set },
 		func(id string) (Session, bool) {
 			return Session{ID: id, Title: "Fix <it>", Status: status()}, id == "s"
-		})
+		}, muted)
 	b.checkEvery = 50 * time.Millisecond
 	dir, err := os.MkdirTemp("/tmp", "deck") // socket paths must be short
 	if err != nil {
@@ -235,7 +241,7 @@ func TestAnsweredAtOnce(t *testing.T) {
 func TestFullReply(t *testing.T) {
 	f, url := startFakeTelegram(t)
 	set := TelegramSettings{Enabled: true, Done: true, ChatID: "42"}
-	b := NewBridge(func() (Telegram, TelegramSettings) { return Telegram{url, "1:x"}, set }, nil)
+	b := NewBridge(func() (Telegram, TelegramSettings) { return Telegram{url, "1:x"}, set }, nil, notMuted)
 
 	b.SendDone("short", "")
 	if text, buttons := f.message(t); text != "short" || len(buttons) != 0 {
@@ -298,4 +304,25 @@ func TestOtherSessionsGetNoDecision(t *testing.T) {
 	if got := output(); got != "" {
 		t.Error(got)
 	}
+}
+
+// Muted: no message, and the hook ends without a decision, so the dialog on the Mac stays.
+func TestBridgeMuted(t *testing.T) {
+	waiting := func() string { return "waiting" }
+	f, socket := startBridgeWith(t, waiting, 0, func() bool { return true })
+	_, answer := ask(t, socket, permission)
+	if out := answer(); out != "" {
+		t.Errorf("got %s", out)
+	}
+	f.silent(t, 100*time.Millisecond)
+
+	var muted atomic.Bool
+	f, socket = startBridgeWith(t, waiting, 1, muted.Load)
+	_, answer = ask(t, socket, permission)
+	time.Sleep(200 * time.Millisecond)
+	muted.Store(true) // during the delay
+	if out := answer(); out != "" {
+		t.Errorf("muted during the delay: got %s", out)
+	}
+	f.silent(t, 100*time.Millisecond)
 }

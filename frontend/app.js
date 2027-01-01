@@ -132,6 +132,7 @@ function render() {
   if (focused && !document.activeElement.closest?.('.card')) focusCard(cards.get(focused));
   renderFilterCount();
   renderHiddenWaiting();
+  renderMuted();
 }
 
 const emptyNodes = {};
@@ -390,6 +391,15 @@ function renderHiddenWaiting() {
   note.hidden = !n;
 }
 
+function renderMuted() {
+  const { muted } = settings;
+  const button = $('mute-button');
+  button.ariaPressed = muted;
+  button.title = muted ? 'Muted: no sounds, notifications and Telegram messages. Click to turn them on.' : 'Mute sounds, notifications and Telegram messages';
+  button.querySelector('use').setAttribute('href', muted ? '#i-muted' : '#i-bell');
+  button.querySelector('span').hidden = !muted;
+}
+
 function renderSortMenu() {
   $('sort-menu').replaceChildren(...Object.entries(SORTS).map(([key, [label]]) => check('radio', 'sort', label, settings.sort === key, null, () => {
     settings.sort = key;
@@ -431,6 +441,7 @@ function renderProjects() {
     const parts = Object.entries(STATUS).map(([status, label]) => [mine.filter((s) => s.status === status).length, label.toLowerCase()]);
     return parts.filter(([n]) => n).map(([n, label]) => `${n} ${label}`).join(', ');
   };
+  // A project without chats is there because the user added it. Its first chat opens in VS Code.
   const lastApp = (dir) => APPS[sessions.filter((s) => s.projectDir === dir).sort(SORTS.newest[1])[0]?.source];
   const rows = [...projects.values()].map((p) => [p, chats(p.dir), lastApp(p.dir)]);
   const state = JSON.stringify([rows, settings.cardStyle, settings.sound]);
@@ -451,11 +462,13 @@ function renderProjects() {
     const sound = settings.sound ? null : el('button', { className: 'icon', title: `Sound: ${p.sound}`, ariaLabel: `Sound of ${p.name}: ${p.sound}`, popoverTargetElement: $('sound-menu'), onclick: () => { soundOpener = sound; soundDir = p.dir; } }, icon('sound'));
     const again = el('button', { className: 'icon again', title: `New ${kind}`, ariaLabel: `New ${kind} for ${p.name}`, onclick: () => changeProject(p.dir, () => api.NewProjectImage(p.dir), (project) => { project.image += 1; }) }, icon('again'));
     preview.append(again);
-    const chat = el('button', { className: 'small strong', textContent: 'New chat', title: `Open a new chat in ${app}`, ariaLabel: `New chat for ${p.name} in ${app}`, onclick: () => newChat(p.dir, chat) });
-    for (const [key, node] of Object.entries({ name, sound, again, chat })) if (node) node.dataset.focus = `${key} ${p.dir}`;
-    return el('li', {}, preview, el('div', { className: 'about' }, name, el('p', { textContent: `${summary}. Last used: ${app}` }), el('p', { textContent: p.dir, title: p.dir })), el('span', { className: 'group' }, sound, chat));
+    const remove = app ? null : el('button', { className: 'small', textContent: 'Remove', title: 'Remove this project from the list. The folder stays.', ariaLabel: `Remove ${p.name} from the list`, onclick: () => removeProject(p.dir) });
+    const chatApp = app ?? APPS.vscode;
+    const chat = el('button', { className: 'small strong', textContent: 'New chat', title: `Open a new chat in ${chatApp}`, ariaLabel: `New chat for ${p.name} in ${chatApp}`, onclick: () => newChat(p.dir, chat) });
+    for (const [key, node] of Object.entries({ name, sound, again, remove, chat })) if (node) node.dataset.focus = `${key} ${p.dir}`;
+    return el('li', {}, preview, el('div', { className: 'about' }, name, el('p', { textContent: app ? `${summary}. Last used: ${app}` : 'No chats yet' }), el('p', { textContent: p.dir, title: p.dir })), el('span', { className: 'group' }, sound, remove, chat));
   }));
-  if (!rows.length) list.append(el('p', { className: 'none', textContent: 'A project appears here when it has a chat.' }));
+  if (!rows.length) list.append(el('p', { className: 'none', textContent: 'A project appears here when it has a chat, or when you add it.' }));
   if (focus) list.querySelector(`[data-focus="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
 
@@ -521,6 +534,36 @@ async function changeProject(dir, request, apply) {
   } catch (e) {
     showMessage(`Could not change the project: ${errorText(e)}`);
   }
+  renderProjects();
+  render();
+}
+
+async function addProject() {
+  try {
+    const dir = await api.AddProject();
+    if (!dir) return; // the user closed the dialog
+    await reloadProjects();
+    const name = $('project-list').querySelector(`[data-focus="${CSS.escape(`name ${dir}`)}"]`);
+    name?.focus();
+    name?.scrollIntoView({ block: 'nearest' });
+  } catch (e) {
+    $('projects').close(); // the message is behind the panel
+    showMessage(`Could not add the project: ${errorText(e)}`);
+  }
+}
+
+async function removeProject(dir) {
+  try {
+    await api.RemoveProject(dir);
+    await reloadProjects();
+  } catch (e) {
+    $('projects').close();
+    showMessage(`Could not remove the project: ${errorText(e)}`);
+  }
+}
+
+async function reloadProjects() {
+  setProjects((await api.State()).projects);
   renderProjects();
   render();
 }
@@ -651,9 +694,17 @@ form.addEventListener('change', async (e) => {
 const ACTIONS = {
   settings: showSettings,
   projects: showProjects,
+  'add-project': addProject,
   shortcuts: () => $('shortcuts').showModal(),
   about: showAbout,
   'clear-filters': clearFilters,
+  async mute() {
+    settings.muted = !settings.muted;
+    render();
+    if (await save()) return;
+    settings.muted = !settings.muted;
+    render();
+  },
   github: () => window.runtime.BrowserOpenURL('https://github.com/mort3za/sarban'),
   'test-notification': () => api.TestNotification(),
   async 'save-token'() {
@@ -818,6 +869,14 @@ async function start() {
     render();
     if ($('projects').open) renderProjects();
     if (details.open && !getSelection().toString()) api.Details(detailsID).then((d) => details.open && d.id === detailsID && renderDetails(d), () => {});
+  });
+  window.runtime.EventsOn('settings', (changed, token) => { // from the command line
+    settings = changed;
+    hasToken = token;
+    setTheme(settings.theme);
+    if ($('settings').open) fillSettings();
+    if ($('projects').open) renderProjects();
+    render();
   });
   window.runtime.EventsOn('show-settings', showSettings);
   window.runtime.EventsOn('show-about', showAbout);

@@ -22,6 +22,8 @@ type Settings struct {
 	Projects  []string `json:"projects"`  // folders to show; empty means all
 	Sources   []string `json:"sources"`   // apps to show: vscode, paseo
 
+	Muted bool `json:"muted"` // no sounds, notifications and Telegram messages; the other switches stay
+
 	SoundDone     bool `json:"soundDone"`
 	SoundWaiting  bool `json:"soundWaiting"`
 	SoundVolume   int  `json:"soundVolume"` // percent

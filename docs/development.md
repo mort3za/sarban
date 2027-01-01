@@ -42,6 +42,12 @@ The app looks for the file name `Sarban-macos.zip`, so do not change it. The app
 
 The token is in the macOS keychain. Only taps from your private chat count.
 
+## Command line
+
+`sarban set theme=dark` and the other commands in `sarban help` go through `cli.sock` to the running app. The app makes the change and tells the window, because the window keeps a copy of all settings.
+
+A new setting must also be in `settingKeys` in `cli.go`; a test checks this. The bot token comes from stdin, because other processes can see the arguments of a command.
+
 ## Files
 
 | File | Content |
@@ -51,6 +57,7 @@ The token is in the macOS keychain. Only taps from your private chat count.
 | `projects.go`, `sounds.go` | Image and sound of each project; makes the tunes |
 | `monitor.go` | Finds out when a chat is done or needs you |
 | `app.go` | Methods for the window, signals, links to VS Code and Paseo |
+| `cli.go` | Commands for agents, to change the settings from a shell |
 | `hook.go`, `bridge.go`, `answers.go`, `telegram.go` | Answers from Telegram |
 | `update.go` | Finds and installs updates from the GitHub releases |
 | `native.m`, `native.go` | Menu bar icon and notifications |
