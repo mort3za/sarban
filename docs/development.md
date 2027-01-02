@@ -25,7 +25,9 @@ git push origin main v1.2.0 &&
 gh release create v1.2.0 build/Sarban-macos.zip --verify-tag --generate-notes
 ```
 
-GitHub can also do the build and the release. It does not start by itself, because the wait for a Mac there can be long. Push the tag, and then start it in place of the steps on your Mac:
+`build.sh` signs the app with the key "Sarban" from your keychain. Before a release, check that its last line says `signed with: Sarban`. With the same key, macOS sees each update as the same app. The key is self-signed, so macOS still asks at the first start. Without the key, the build works, but the app has no fixed identity.
+
+GitHub can also do the build and the release, but it does not have the key, so use it only if your Mac cannot. It does not start by itself, because the wait for a Mac there can be long. Push the tag, and then start it in place of the steps on your Mac:
 
 ```bash
 gh workflow run release.yml --ref v1.2.0

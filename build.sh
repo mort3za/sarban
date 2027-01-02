@@ -39,5 +39,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-codesign --force --sign - "$app"
-echo "Built $app ($version)"
+# The same key for each release, so macOS sees an update as the same app.
+identity=Sarban
+[[ "$(security find-identity -p codesigning)" == *"\"$identity\""* ]] || identity=-
+codesign --force --sign "$identity" "$app"
+echo "Built $app ($version), signed with: ${identity/#-/no key}"
