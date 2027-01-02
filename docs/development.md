@@ -44,6 +44,10 @@ The app looks for the file name `Sarban-macos.zip`, so do not change it. The app
 
 The token is in the macOS keychain. Only taps from your private chat count.
 
+## Caps Lock light
+
+`light.m` uses `HIDCapsLockLED`, a private part of macOS, so an update of macOS can break it. It works only on the built-in keyboard. After a crash, the light can stay on or off; the next start of the app makes it normal again.
+
 ## Command line
 
 `sarban set theme=dark` and the other commands in `sarban help` go through `cli.sock` to the running app. The app makes the change and tells the window, because the window keeps a copy of all settings.
@@ -63,6 +67,7 @@ A new setting must also be in `settingKeys` in `cli.go`; a test checks this. The
 | `hook.go`, `bridge.go`, `answers.go`, `telegram.go` | Answers from Telegram |
 | `update.go` | Finds and installs updates from the GitHub releases |
 | `native.m`, `native.go` | Menu bar icon and notifications |
+| `light.m` | Blinks the Caps Lock light. Based on [pi-caps-blink](https://github.com/bstncartwright/pi-caps-blink) (MIT) |
 | `frontend/` | The window. `art.js` makes the card images |
 
 The files in `~/.claude` and `~/.paseo` are internal to Claude Code and Paseo, so an update can change them.

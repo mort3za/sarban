@@ -33,9 +33,11 @@ Sarban is a small Mac app that watches them for you. It shows your chats from **
 
 **A sound for each project.** Every project has its own picture and its own tune, so you can hear which one is ready. Don't like one? Change it in *Projects*, or choose the same sound for all. You can also add a project there before its first chat.
 
-**Quiet when you want.** Click the bell, or *Mute all signals* in the menu bar, to stop all sounds, notifications and Telegram messages. Click it again and everything is as before.
+**Quiet when you want.** Click the bell, or *Mute all signals* in the menu bar, to stop all sounds, notifications, Telegram messages and the blinking light. Click it again and everything is as before.
 
 **Always in the menu bar.** Close the window if you like. The small icon at the top of your screen still shows what your chats do.
+
+**A light on your keyboard.** On a MacBook with macOS 26 or newer, the Caps Lock light can blink when a chat needs you, and also while a chat works. It is off at first: turn it on under *Signals* in *Settings*. Your typing stays the same.
 
 **Answers from your phone.** Connect Telegram, and Claude's questions come to you with buttons. Allow, deny, choose an option or write your own reply, also when you are away from your desk.
 

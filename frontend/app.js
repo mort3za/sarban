@@ -861,6 +861,7 @@ search.addEventListener('input', render);
 async function start() {
   const state = await api.State();
   ({ sessions, settings, hasToken, sounds, version, update } = state);
+  $('caps-light').hidden = !state.hasLight;
   setProjects(state.projects);
   setTheme(settings.theme);
   render();

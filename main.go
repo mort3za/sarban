@@ -52,6 +52,7 @@ func main() {
 		AssetServer:       &assetserver.Options{Assets: frontend},
 		Bind:              []any{app},
 		OnStartup:         app.startup,
+		OnShutdown:        func(context.Context) { updateLight("") },
 		OnDomReady: func(ctx context.Context) {
 			if !background {
 				runtime.WindowShow(ctx)

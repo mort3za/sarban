@@ -2,7 +2,7 @@ package main
 
 /*
 #cgo CFLAGS: -x objective-c -fobjc-arc
-#cgo LDFLAGS: -framework Cocoa -framework UserNotifications -framework UniformTypeIdentifiers
+#cgo LDFLAGS: -framework Cocoa -framework UserNotifications -framework UniformTypeIdentifiers -framework IOKit
 #include <stdlib.h>
 #include "native.h"
 */
@@ -10,6 +10,7 @@ import "C"
 
 import (
 	"encoding/json"
+	"slices"
 	"unsafe"
 )
 
@@ -44,6 +45,34 @@ func updateMenuBar(set Settings, sessions []Session) {
 	s := C.CString(string(data))
 	defer C.free(unsafe.Pointer(s))
 	C.nativeUpdate(s)
+}
+
+// lightMode tells how the Caps Lock light blinks: waiting, busy, normal (not now) or empty
+// (the user does not want it, so the app does not touch the light).
+func lightMode(set Settings, sessions []Session) string {
+	if set.CapsLight == "off" {
+		return ""
+	}
+	has := func(status string) bool {
+		return slices.ContainsFunc(sessions, func(s Session) bool { return s.Status == status })
+	}
+	switch {
+	case set.Muted:
+		return "normal"
+	case has("waiting"):
+		return "waiting"
+	case has("busy") && set.CapsLight == "all":
+		return "busy"
+	}
+	return "normal"
+}
+
+func hasLight() bool { return C.nativeHasLight() != 0 }
+
+func updateLight(mode string) {
+	s := C.CString(mode)
+	defer C.free(unsafe.Pointer(s))
+	C.nativeLight(s)
 }
 
 func notifyMac(chat, title, subtitle, body string) {

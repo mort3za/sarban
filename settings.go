@@ -31,6 +31,8 @@ type Settings struct {
 	NotifyWaiting bool `json:"notifyWaiting"`
 	MinWorkSecs   int  `json:"minWorkSecs"` // shorter work ends without a signal
 
+	CapsLight string `json:"capsLight"` // the Caps Lock light blinks: off, waiting or all (waiting and busy)
+
 	Sound string `json:"sound"` // one sound for all projects; empty means each has its own
 
 	MenuBar     bool `json:"menuBar"`
@@ -55,7 +57,7 @@ func defaultSettings() Settings {
 		Columns: []string{"waiting", "busy", "idle"}, Projects: []string{}, Sources: []string{"vscode", "paseo"},
 		SoundDone: true, SoundVolume: 60,
 		NotifyDone: true, NotifyWaiting: true, MinWorkSecs: 60,
-		MenuBar: true, AutoUpdate: true,
+		CapsLight: "off", MenuBar: true, AutoUpdate: true,
 		Telegram: TelegramSettings{Done: true, Waiting: true, Answer: true, DelaySecs: 15},
 	}
 }

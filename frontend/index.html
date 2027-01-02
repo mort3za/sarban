@@ -81,6 +81,11 @@
       <h2>Signals</h2>
       <label class="line"><span>Mute all signals</span><input type="checkbox" role="switch" name="muted"></label>
       <p class="hint">No sounds, no macOS notifications and no Telegram messages. Your choices below stay for later.</p>
+      <div id="caps-light" hidden>
+        <label class="line"><span>Blink the Caps Lock light</span>
+          <select name="capsLight"><option value="off">never</option><option value="waiting">when a chat needs you</option><option value="all">also while a chat works</option></select></label>
+        <p class="hint">Only on the keyboard of your MacBook. Two short blinks: a chat needs you. One slow blink: a chat works. While it blinks, the light does not show Caps Lock. Mute stops it, too.</p>
+      </div>
     </section>
     <section>
       <h2>When a chat is done</h2>

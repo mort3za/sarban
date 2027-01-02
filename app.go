@@ -49,7 +49,8 @@ type State struct {
 	Projects      []Project `json:"projects"`
 	Sounds        []string  `json:"sounds"`
 	Version       string    `json:"version"`
-	Update        string    `json:"update"` // version of the update, if there is one
+	Update        string    `json:"update"`   // version of the update, if there is one
+	HasLight      bool      `json:"hasLight"` // this Mac has a Caps Lock light that can blink
 }
 
 func newApp(home, dataDir string) *App {
@@ -155,6 +156,7 @@ func (a *App) watch() {
 		if string(data) != last {
 			last = string(data)
 			updateMenuBar(a.settings.Get(), sessions)
+			updateLight(lightMode(a.settings.Get(), sessions))
 			runtime.EventsEmit(a.ctx, "chats", sessions, projects)
 		}
 	}
@@ -280,7 +282,7 @@ func (a *App) State() (State, error) {
 	a.mu.Lock()
 	hasToken, update := a.token != "", a.update.Version
 	a.mu.Unlock()
-	return State{sessions, a.settings.Get(), hasToken, a.bridge.LastError(), a.projects.List(sessions), soundNames(), version, update}, nil
+	return State{sessions, a.settings.Get(), hasToken, a.bridge.LastError(), a.projects.List(sessions), soundNames(), version, update, hasLight()}, nil
 }
 
 func (a *App) Details(id string) (Details, error) { return a.store.Details(id) }
@@ -289,6 +291,9 @@ func (a *App) SaveSettings(s Settings) error {
 	old := a.settings.Get()
 	if s.Telegram.ChatID != "" && !privateChatID.MatchString(s.Telegram.ChatID) {
 		return errors.New("the chat ID must be the number of your private chat with the bot")
+	}
+	if s.CapsLight != old.CapsLight && s.CapsLight != "off" && !hasLight() {
+		return errors.New("the light needs a MacBook with macOS 26 or newer")
 	}
 	if s.OpenAtLogin != old.OpenAtLogin {
 		if err := setOpenAtLogin(a.home, s.OpenAtLogin); err != nil {
@@ -306,11 +311,12 @@ func (a *App) SaveSettings(s Settings) error {
 	if s.AutoUpdate && !old.AutoUpdate && version != "dev" {
 		go a.autoCheckUpdate()
 	}
-	if s.MenuBar != old.MenuBar || s.Muted != old.Muted {
+	if s.MenuBar != old.MenuBar || s.Muted != old.Muted || s.CapsLight != old.CapsLight {
 		a.mu.Lock()
 		sessions := a.sessions
 		a.mu.Unlock()
 		updateMenuBar(s, sessions)
+		updateLight(lightMode(s, sessions))
 	}
 	return nil
 }
