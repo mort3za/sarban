@@ -235,6 +235,13 @@ input[type=range] { width: 160px; accent-color: var(--blue); }
 [role=switch]:checked::after { transform: translateX(16px); }
 .state { min-height: 20px; margin-top: 8px; }
 .state.bad { color: var(--red); }
+#about-text { display: flex; align-items: center; gap: 20px; }
+#logo { flex: none; width: 88px; height: 88px; stroke: none; }
+#news h2 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+#news ul { margin: 0 0 20px; padding-left: 18px; }
+#news ul:last-child { margin: 0; }
+#news li { text-wrap: pretty; }
+#news li + li { margin-top: 4px; }
 .keys { display: grid; grid-template-columns: 1fr auto; }
 .keys dt, .keys dd { display: flex; gap: 5px; align-items: center; min-height: 38px; }
 .keys > :nth-child(n + 3) { border-top: 1px solid var(--line); }

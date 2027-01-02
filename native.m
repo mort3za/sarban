@@ -173,8 +173,22 @@ static NSString *countText(NSInteger waiting, NSInteger busy, NSInteger idle) {
   [self add:@"Show Sarban" action:@selector(run:) value:@"show" to:menu];
   [self add:@"Settings…" action:@selector(run:) value:@"settings" to:menu];
   [self add:@"About Sarban" action:@selector(run:) value:@"about" to:menu];
+  [self add:@"What's New" action:@selector(run:) value:@"news" to:menu];
+  [self add:@"Check for Updates…" action:@selector(run:) value:@"updates" to:menu];
   [menu addItem:NSMenuItem.separatorItem];
   [self add:@"Quit Sarban" action:@selector(run:) value:@"quit" to:menu];
+}
+
+// The menu "Sarban" at the top of the screen comes from Wails, without these items.
+- (void)extendAppMenu {
+  NSMenu *menu = NSApp.mainMenu.itemArray.firstObject.submenu;
+  NSArray *items = @[@[@"About Sarban", @"about"], @[@"What's New", @"news"], @[@"Check for Updates…", @"updates"]];
+  [menu insertItem:NSMenuItem.separatorItem atIndex:0];
+  for (NSArray *item in items.reverseObjectEnumerator) {
+    NSMenuItem *added = [menu insertItemWithTitle:item[0] action:@selector(run:) keyEquivalent:@"" atIndex:0];
+    added.target = self;
+    added.representedObject = item[1];
+  }
 }
 
 - (void)open:(NSMenuItem *)item { goOpenChat((char *)[item.representedObject UTF8String]); }
@@ -202,6 +216,7 @@ static BOOL reopen(id self, SEL command, NSApplication *app, BOOL hasWindows) {
 void nativeStart(void) {
   dispatch_async(dispatch_get_main_queue(), ^{
     deck = [Deck new];
+    [deck extendAppMenu];
     // A click on the Dock icon shows the window again. Wails does not do this.
     class_addMethod([NSApp.delegate class], @selector(applicationShouldHandleReopen:hasVisibleWindows:), (IMP)reopen, "c@:@c");
     id delegate = NSApp.delegate;

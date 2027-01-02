@@ -634,10 +634,13 @@ function telegramState(text, bad = false) {
   $('telegram-state').classList.toggle('bad', bad);
 }
 
-function showAbout() {
+function showPanel(id) {
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
-  $('about').showModal();
+  $(id).showModal();
 }
+
+const showAbout = () => showPanel('about');
+const showNews = () => showPanel('news');
 
 function updateState(text, bad = false) {
   $('update-state').textContent = text;
@@ -666,6 +669,13 @@ async function showSettings() {
   }
   fillSettings();
   $('settings').showModal();
+}
+
+// From the menus: shows the part of the settings with the result.
+async function showUpdates() {
+  await showSettings();
+  $('update-state').scrollIntoView({ block: 'end' });
+  if (version !== 'dev' && !$('check-update').disabled) ACTIONS['check-update']();
 }
 
 form.addEventListener('submit', (e) => e.preventDefault());
@@ -697,6 +707,8 @@ const ACTIONS = {
   'add-project': addProject,
   shortcuts: () => $('shortcuts').showModal(),
   about: showAbout,
+  news: showNews,
+  updates: showUpdates,
   'clear-filters': clearFilters,
   async mute() {
     settings.muted = !settings.muted;
@@ -882,6 +894,8 @@ async function start() {
   });
   window.runtime.EventsOn('show-settings', showSettings);
   window.runtime.EventsOn('show-about', showAbout);
+  window.runtime.EventsOn('show-news', showNews);
+  window.runtime.EventsOn('show-updates', showUpdates);
   renderUpdate();
   window.runtime.EventsOn('update', (found) => {
     update = found;

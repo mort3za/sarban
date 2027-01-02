@@ -56,6 +56,8 @@
   <button data-action="settings">Settings… <kbd>⌘,</kbd></button>
   <button data-action="shortcuts">Keyboard shortcuts <kbd>?</kbd></button>
   <button data-action="about">About Sarban</button>
+  <button data-action="news">What’s new</button>
+  <button data-action="updates">Check for updates…</button>
 </div>
 
 <p id="message" role="alert" hidden></p>
@@ -164,10 +166,44 @@
 
 <dialog id="about" class="narrow" aria-labelledby="about-title">
   <div class="top"><h1 id="about-title">Sarban</h1><button class="icon" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+  <div class="scroll" id="about-text" tabindex="-1" autofocus>
+    <svg id="logo" viewBox="100 100 824 824" aria-hidden="true">
+      <rect x="100" y="100" width="824" height="824" rx="186" fill="#1a2740"/>
+      <rect x="218" y="236" width="172" height="250" rx="40" fill="#ffd84d"/>
+      <rect x="218" y="522" width="172" height="200" rx="40" fill="#ffd84d"/>
+      <rect x="426" y="236" width="172" height="330" rx="40" fill="#7db0ff"/>
+      <rect x="634" y="236" width="172" height="190" rx="40" fill="#50617f"/>
+      <rect x="634" y="462" width="172" height="150" rx="40" fill="#50617f"/>
+    </svg>
+    <div>
+      <p>All your Claude Code chats on one calm board.</p>
+      <p class="hint" id="about-version"></p>
+      <button class="link" data-action="github">github.com/mort3za/sarban</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="news" class="narrow" aria-labelledby="news-title">
+  <div class="top"><h1 id="news-title">What’s new</h1><button class="icon" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
   <div class="scroll" tabindex="-1" autofocus>
-    <p>All your Claude Code chats on one calm board.</p>
-    <p class="hint" id="about-version"></p>
-    <button class="link" data-action="github">github.com/mort3za/sarban</button>
+    <h2>1.5.0</h2>
+    <ul><li>All menus of Sarban have About, What’s New and Check for Updates.</li></ul>
+    <h2>1.4.0</h2>
+    <ul><li>The Caps Lock light of your MacBook can blink when a chat needs you. Turn it on in Settings. It needs macOS 26 or newer.</li></ul>
+    <h2>1.3.0</h2>
+    <ul><li>No Telegram message for a Paseo chat that you already read.</li></ul>
+    <h2>1.2.0</h2>
+    <ul><li>A crossed-out bell in the menu bar shows that all signals are off.</li><li>The M key turns mute on and off.</li></ul>
+    <h2>1.1.1</h2>
+    <ul><li>Sarban does not crash when a setting changes right after the start.</li></ul>
+    <h2>1.1.0</h2>
+    <ul><li>Mute stops all sounds, notifications and Telegram messages with one click.</li><li>Agents can change the settings from a shell.</li><li>You can add a project before its first chat.</li></ul>
+    <h2>1.0.4</h2>
+    <ul><li>The Dock does not show a second icon after an update.</li><li>No late Telegram message for a request that you already answered.</li></ul>
+    <h2>1.0.3</h2>
+    <ul><li>Open at login works also after you move the app.</li></ul>
+    <h2>1.0.2</h2>
+    <ul><li>A note tells you when the filter hides a chat that needs you.</li><li>You get a signal for chats that already wait when Sarban starts.</li><li>The buttons in Telegram close after you answer in Paseo.</li></ul>
   </div>
 </dialog>
 <script type="module" src="app.js"></script>

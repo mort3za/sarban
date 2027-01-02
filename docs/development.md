@@ -14,7 +14,7 @@ It needs [Go](https://go.dev/dl/) and the Xcode command line tools (`xcode-selec
 
 ## Release
 
-Commit everything first. Then test and build on your Mac, push a tag with the new version, and make the release:
+Add the changes of the new version at the top of *What's new* in `frontend/index.html`, in words for users. Commit everything. Then test and build on your Mac, push a tag with the new version, and make the release:
 
 ```bash
 go test ./... &&

@@ -111,7 +111,7 @@ func (a *App) menuAction(name string) {
 	}
 	runtime.WindowShow(a.ctx)
 	runtime.WindowUnminimise(a.ctx)
-	if name == "settings" || name == "about" {
+	if name != "show" {
 		runtime.EventsEmit(a.ctx, "show-"+name)
 	}
 }

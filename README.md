@@ -107,7 +107,7 @@ Telegram is the one exception, and it is off until you turn it on. Then the titl
 No, only for the Mac. The menu bar icon, the notifications and the sounds use parts of macOS.
 
 **Which version do I have?**
-Open the **⋯** menu and click *About Sarban*. To look for a new version now, use *Check for updates* in *Settings*.
+Open the **Sarban** menu at the top of the screen and click *About Sarban*. *What's New* shows the changes of each version, and *Check for Updates…* looks for a new one now.
 
 **I don't see one of my chats.**
 Sarban shows chats from VS Code and Paseo, but not chats that run in a terminal. Closed chats from the last 7 days are hidden at first: turn on *Closed* in *Filter*.
