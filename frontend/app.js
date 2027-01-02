@@ -184,9 +184,9 @@ function card(s) {
   node.dataset.state = state;
   node.className = `card ${s.status}`;
   decorate(node, project, s.status === 'waiting');
-  const main = el('button', { className: 'main', dir: 'auto', onclick: () => showDetails(s.id) }, el('span', { textContent: s.title }));
-  const open = el('button', { className: 'icon open', title: `Open in ${APPS[s.source]}`, ariaLabel: `Open in ${APPS[s.source]}: ${s.title}`, disabled: opening.has(s.id), onclick: () => openChat(s.id) }, icon('open'));
-  const parts = [main, open];
+  const main = el('button', { className: 'main', dir: 'auto', onclick: () => openChat(s.id) }, el('span', { textContent: s.title }));
+  const info = el('button', { className: 'icon show-details', title: 'Show details', ariaLabel: `Show details: ${s.title}`, onclick: () => showDetails(s.id) }, icon('info'));
+  const parts = [main, info];
   if (s.status === 'busy') parts.push(el('div', { className: 'bar' }));
   const about = opening.has(s.id) ? 'Opening…' : [s.project, s.source === 'paseo' && 'Paseo', s.detail].filter(Boolean).join(', ');
   parts.push(el('div', { className: 'meta' }, el('span', { textContent: about, title: s.folder }), el('time', { textContent: ago(s.lastActivity) })));
@@ -888,7 +888,9 @@ document.addEventListener('keydown', (e) => {
   }
   if (document.querySelector('dialog[open], :popover-open') || e.target.matches('input, select')) return;
   if (e.key.startsWith('Arrow')) act(moveFocus, e.key);
-  else if (isOpenKey && selected) act(openChat, selected);
+  else if (e.key === 'Enter' && selected) act(showDetails, selected); // a click opens the chat
+  // Space on the details button must still press it.
+  else if (isOpenKey && selected && !(e.key === ' ' && e.target.closest('.show-details'))) act(openChat, selected);
   else if (KEYS[e.key]) act(KEYS[e.key]);
 });
 

@@ -93,7 +93,7 @@ main { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-
 .meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meta time { margin-left: auto; flex: none; font-variant-numeric: tabular-nums; }
 .card .icon { position: absolute; top: 6px; right: 6px; z-index: 2; }
-.card:has(.main:dir(rtl)) .open { right: auto; left: 6px; }
+.card:has(.main:dir(rtl)) .show-details { right: auto; left: 6px; }
 .icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--muted); }
 .icon:hover { background: var(--field); color: var(--text); }
 .icon:disabled { opacity: .5; }

@@ -29,7 +29,7 @@ Sarban is a small Mac app that watches them for you. It shows your chats from **
 
 **One look is enough.** Every chat is a card in one of three columns: *Needs you*, *Working* or *Idle*. Yellow always means that Claude waits for you.
 
-**One click to the chat.** Click the arrow on a card and the chat opens in its own app. Click the card to read the last messages, the open question, the cost and more.
+**One click to the chat.** Click a card and the chat opens in its own app. Click the info button on the card to read the last messages, the open question, the cost and more.
 
 **A sound for each project.** Every project has its own picture and its own tune, so you can hear which one is ready. Don't like one? Change it in *Projects*, or choose the same sound for all. You can also add a project there before its first chat.
 
