@@ -180,7 +180,7 @@ func (a *App) signal(e Event) {
 			}
 			notifyMac(s.ID, s.Title, "Done", body)
 		}
-		if set.Telegram.Enabled && set.Telegram.Done && a.stays(s.ID, "idle", set) {
+		if set.Telegram.Enabled && set.Telegram.Done && a.stays(s.ID, "idle", set) && !(s.Source == "paseo" && a.store.paseo.IsRead(s.ID)) {
 			a.bridge.SendDone("🟢 <b>"+telegramHTML(s.Title, 200)+"</b>\n\nDone after "+formatDuration(e.Worked), s.LastReply)
 		}
 		return

@@ -40,6 +40,8 @@ The app looks for the file name `Sarban-macos.zip`, so do not change it. The app
 
 "Answer Claude with buttons" adds one `PermissionRequest` hook to `~/.claude/settings.json`. Claude Code then runs `sarban hook`, which gives the question to the app. The dialog in VS Code or Paseo still works, and the first answer counts. When you turn this off, the app removes the hook. A copy of the first version of the file is in `~/Library/Application Support/sarban`.
 
+"Done" messages for Paseo chats are not sent if you already read the chat. After the delay, the app looks at `requiresAttention` in the Paseo database. Paseo keeps a chat that is already open at the end as unread until you click in its text field or come back to its window.
+
 The token is in the macOS keychain. Only taps from your private chat count.
 
 ## Command line

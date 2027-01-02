@@ -74,6 +74,26 @@ func (p *Paseo) Chats() map[string]paseoChat {
 	return p.chats
 }
 
+// A chat that still works is not read: Paseo marks it as unread only at the end.
+const paseoReadQuery = `
+SELECT 1
+FROM agent_provider_sessions s
+JOIN agents a ON a.id = s.agent_id
+WHERE s.provider = 'claude' AND s.is_current = 1 AND s.session_id = '%s'
+  AND json_extract(a.record_json, '$.lastStatus') IN ('idle', 'error', 'closed')
+  AND json_extract(a.record_json, '$.requiresAttention') = 0`
+
+// IsRead reports if the user saw the last reply in Paseo. It is false when we do not know.
+func (p *Paseo) IsRead(sessionID string) bool {
+	query := fmt.Sprintf(paseoReadQuery, strings.ReplaceAll(sessionID, "'", "''"))
+	out, err := exec.Command("/usr/bin/sqlite3", "-readonly", filepath.Join(p.dir, "paseo.db"), query).Output()
+	if err != nil {
+		log.Print("paseo: ", err)
+		return false
+	}
+	return strings.TrimSpace(string(out)) == "1"
+}
+
 func (p *Paseo) chatURL(agentID string) (string, error) {
 	server, err := os.ReadFile(filepath.Join(p.dir, "server-id"))
 	if err != nil {
