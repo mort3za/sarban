@@ -106,8 +106,33 @@ function visibleSessions() {
     .sort(SORTS[settings.sort][1]);
 }
 
+// While the user moves the mouse on the board, no card changes its place. Otherwise a card
+// can move away just before the click. The cards still show their new status and text.
+const HOLD_MS = 10000; // a mouse that only rests on the board must not stop it
+let holdTimer;
+let mouseAt = '';
+let shownView = ''; // filter, search and sort of the cards on the board
+
+function hold(e) {
+  // The browser can also send this event when the page changes below a mouse that does not move.
+  const at = `${e.screenX},${e.screenY}`;
+  if (e.type === 'pointermove' && at === mouseAt) return;
+  mouseAt = at;
+  clearTimeout(holdTimer);
+  holdTimer = setTimeout(release, HOLD_MS);
+}
+
+function release() {
+  clearTimeout(holdTimer);
+  holdTimer = undefined;
+  render();
+}
+
 function render() {
   const visible = visibleSessions();
+  const view = JSON.stringify([settings.columns, settings.sources, settings.projects, settings.sort, search.value]);
+  const held = holdTimer && view === shownView; // a change by the user always shows at once
+  shownView = view;
   const shown = Object.keys(STATUS).filter((status) => settings.columns.includes(status));
 
   if ([...board.children].map((c) => c.dataset.status).join() !== shown.join()) {
@@ -122,16 +147,18 @@ function render() {
     const { status } = column.dataset;
     const group = visible.filter((s) => s.status === status);
     column.querySelector('h2 span').textContent = group.length;
+    if (held) continue;
     const nodes = group.length ? group.map(card) : [emptyColumn(status)];
     const box = column.querySelector('.cards');
     // Keep the elements that are already correct, so nothing flickers.
     if (nodes.length !== box.children.length || nodes.some((n, i) => n !== box.children[i])) box.replaceChildren(...nodes);
   }
+  if (held) for (const s of sessions) if (cards.has(s.id)) card(s);
   const ids = new Set(sessions.map((s) => s.id));
   for (const id of cards.keys()) if (!ids.has(id)) cards.delete(id);
   if (focused && !document.activeElement.closest?.('.card')) focusCard(cards.get(focused));
   renderFilterCount();
-  renderHiddenWaiting();
+  if (!held) renderHiddenWaiting(); // this line moves the board down
   renderMuted();
 }
 
@@ -877,6 +904,8 @@ async function start() {
   setProjects(state.projects);
   setTheme(settings.theme);
   render();
+  for (const type of ['pointermove', 'pointerdown', 'wheel']) board.addEventListener(type, hold, { passive: true });
+  board.addEventListener('pointerleave', release);
   window.runtime.EventsOn('chats', (list, newProjects) => {
     sessions = list;
     setProjects(newProjects);
